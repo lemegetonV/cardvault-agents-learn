@@ -24,7 +24,10 @@ await mkdir(path.join(dist, 'assets'), { recursive: true });
 await cp(path.join(root, 'src/styles.css'), path.join(dist, 'assets/styles.css'));
 await cp(path.join(root, 'src/site.js'), path.join(dist, 'assets/site.js'));
 await cp(path.join(root, 'src/favicon.svg'), path.join(dist, 'favicon.svg'));
-await cp(path.join(root, 'content/images'), path.join(dist, 'images'), { recursive: true });
+// Screenshots, when a lesson has any (git does not keep an empty folder).
+if (existsSync(path.join(root, 'content/images'))) {
+  await cp(path.join(root, 'content/images'), path.join(dist, 'images'), { recursive: true });
+}
 
 // Lessons
 const lessons = allLessons();
