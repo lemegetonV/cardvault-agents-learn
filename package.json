@@ -1,0 +1,14 @@
+{
+  "name": "cardvault-agents-learn",
+  "private": true,
+  "type": "module",
+  "description": "Learning site: build an AI support agent on CardVault and evaluate it. Static pages on a Cloudflare Worker.",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "highlight.js": "11.11.1",
+    "wrangler": "4.149.0"
+  }
+}
