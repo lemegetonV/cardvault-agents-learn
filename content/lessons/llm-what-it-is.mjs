@@ -34,7 +34,7 @@ ${keyIdea('<p>A model predicts likely text, one token at a time. It knows nothin
 ${testerEye('<p>Your API tests assume the same input gives the same output, so one passing run proves something. With a model that is no longer true. Later modules test the assistant in two ways: the code around the model with a fake model that always answers the same way, and the model’s behaviour by running each case several times and measuring a <em>pass rate</em>.</p>')}
 
 <h2>Which model, and the words people use</h2>
-<p>Anthropic makes several Claude models. The bigger ones are smarter and cost more; the smaller ones are faster and cheaper. CardVault uses <code>claude-opus-5-5</code> by default and can switch to <code>claude-sonnet-5-5</code> or <code>claude-haiku-5-5</code> with one setting, which makes comparing them a good evaluation exercise later.</p>
+<p>Anthropic makes several Claude models. The bigger ones are smarter and cost more; the smaller ones are faster and cheaper. CardVault uses the smallest, <code>claude-haiku-5-5</code>, by default, because a support chat with a few simple tools does not need more and it is by far the cheapest. One setting switches it to <code>claude-sonnet-5-5</code> or <code>claude-opus-5-5</code>, which makes comparing them a good evaluation exercise later.</p>
 ${table(['Term', 'Meaning'], [
   ['prompt', 'the text you send the model'],
   ['system prompt', 'standing instructions sent with every call, such as “you are CardVault’s support assistant”'],

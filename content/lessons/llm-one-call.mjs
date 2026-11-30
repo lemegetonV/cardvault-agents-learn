@@ -18,7 +18,7 @@ import anthropic
 client = anthropic.Anthropic()  # reads the key from ANTHROPIC_API_KEY
 
 response = client.messages.create(
-    model="claude-opus-5-5",
+    model="claude-haiku-5-5",
     max_tokens=1000,
     system="You are a friendly bank support assistant. Answer in two sentences.",
     messages=[
@@ -82,7 +82,7 @@ def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
     input_price, output_price = PRICES.get(model, (0.0, 0.0))
     return round((input_tokens * input_price + output_tokens * output_price) / 1_000_000, 6)
 ` })}
-<p>A worked example: a call to <code>claude-opus-5-5</code> that sends 2,000 tokens and gets 150 back costs 2,000 × $4 / 1,000,000 + 150 × $20 / 1,000,000 = $0.008 + $0.003 = <strong>$0.011</strong>. About a cent. That sounds tiny, but an agent makes several calls per question, and an evaluation runs hundreds of questions several times each.</p>
+<p>A worked example: a call that sends 2,000 tokens and gets 150 back. On <code>claude-opus-5-5</code> it costs 2,000 × $4 / 1,000,000 + 150 × $20 / 1,000,000 = $0.008 + $0.003 = <strong>$0.011</strong>, about a cent. On <code>claude-haiku-5-5</code>, CardVault’s default, the same call costs 2,000 × $0.10 / 1,000,000 + 150 × $0.50 / 1,000,000 = $0.0002 + $0.000075 = <strong>$0.000275</strong>, forty times less. Both sound tiny, but an agent makes several calls per question, and an evaluation runs hundreds of questions several times each, so the choice of model is a real cost decision.</p>
 
 ${testerEye('<p>Every call has a cost and a wait time, and both appear in CardVault’s trace for each turn. Treat them like response time in a performance test: something you measure, set a budget for, and check does not creep up when someone changes the prompt or the model.</p>')}
 
