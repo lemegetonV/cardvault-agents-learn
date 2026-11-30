@@ -255,6 +255,8 @@ code { font-family: var(--font-mono); font-size: 0.85em; background: var(--line-
 .callout.real { background: var(--mock-soft); border-color: transparent; }
 .callout.real .label { color: var(--mock); }
 .callout p { margin-bottom: 10px; }
+.callout.mixup { background: var(--stop-soft); border-color: transparent; }
+.callout.mixup .label { color: var(--stop); }
 .callout.py { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--muted); }
 .callout.py code { white-space: nowrap; }
 .code + .lines { margin-top: -28px; }

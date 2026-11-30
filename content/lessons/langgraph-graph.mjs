@@ -3,12 +3,12 @@ import { agentGraph } from '../diagrams/agents.mjs';
 
 export default {
   minutes: 12,
-  lede: 'In LangGraph the agent loop is not one long function but a small graph: a shared state, a few nodes that each do one job, and routing functions that pick the next node. This lesson reads CardVault’s graph.py from the top, and you will recognise every piece of the step 1 loop in it.',
+  lede: 'You have built a toy graph with a state, two nodes, edges and a routing function. CardVault’s graph.py uses exactly those four blocks, with Claude, the bank’s tools and a Confirm step inside them. This lesson reads it from the top, and you will recognise every piece of the toy graph and of the step 1 loop in it.',
   youWill: 'You will be able to read a LangGraph StateGraph, say what State, nodes, edges and routing functions are, explain where the customer’s token travels, and trace one question through the graph.',
   body: `
 <h2>The picture first</h2>
 ${figure({ svg: agentGraph(), caption: 'CardVault’s graph. Gold routes are the model asking for something; the dashed red route is the safety limit.' })}
-<p>Compare it with the step 1 loop: <code>call_model</code> is “call the model”, <code>run_tools</code> is “run each tool it asks for”, and the arrow back is the <code>while True</code>. The new piece is <code>confirm</code>, which the next lesson covers. The file’s own opening comment draws the same graph in text.</p>
+<p>Compare it with the <a href="/learn/langgraph-toy/">toy graph</a>: <code>call_model</code> is the toy’s <code>think</code> (Think), <code>run_tools</code> is its <code>act</code> (Act and Observe). And with the step 1 loop: <code>call_model</code> is “call the model”, <code>run_tools</code> is “run each tool it asks for”, and the arrow back is the <code>while True</code>. The new piece is <code>confirm</code>, which the next lesson covers. The file’s own opening comment draws the same graph in text.</p>
 
 <h2>The state: what every node can see</h2>
 ${code({ title: 'app/services/agent/graph.py', src: `
@@ -42,7 +42,7 @@ class Context:
 ` })}
 <p>The <strong>context</strong> is handed to the graph for one request and is never written to the checkpoint. Nodes read it as <code>runtime.context</code>.</p>
 
-<h2>A node: call the model</h2>
+<h2>Think: the call_model node</h2>
 ${code({ title: 'app/services/agent/graph.py', src: `
 async def call_model(state: State, runtime: Runtime[Context]) -> dict:
     model = runtime.context.model.bind_tools(tools.ALL_DEFINITIONS)
@@ -110,7 +110,7 @@ ${lines([
   ['add_edge(START, "call_model")', '<p>A fixed edge: the graph always begins at <code>call_model</code>.</p>'],
   ['add_conditional_edges("call_model", after_model, ["run_tools", END])', '<p>After <code>call_model</code>, call <code>after_model</code> to choose; the list names every place it may go, which lets LangGraph check and draw the graph.</p>'],
   ['add_edge("confirm", "call_model")', '<p>After the customer answers, always ask the model again, so it can tell them what happened.</p>'],
-  ['builder.compile(checkpointer=checkpointer)', '<p>Turns the description into a runnable graph, with the checkpointer that saves its state (lesson 4 of this module).</p>'],
+  ['builder.compile(checkpointer=checkpointer)', '<p>Turns the description into a runnable graph, with the checkpointer that saves its state (“Remembering the conversation”, later in this module).</p>'],
 ])}
 ${pyNote('<p><strong>Functions as values.</strong> <code>add_node("call_model", call_model)</code> passes the function itself, like passing a number or a string. LangGraph keeps it and calls it when that node runs. You saw the same idea in step 1’s <code>TOOL_FUNCTIONS</code> dictionary.</p>')}
 

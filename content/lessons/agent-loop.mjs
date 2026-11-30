@@ -8,7 +8,7 @@ export default {
   body: `
 <h2>The loop as a picture</h2>
 ${figure({ svg: agentLoop(), caption: 'One turn. The gold question is asked after every model call; the red exit is the safety limit.' })}
-<p>The file’s own opening comment says the same thing in three lines:</p>
+<p>This is the toy agent’s loop from <a href="/learn/agent-from-scratch/">An agent in 40 lines</a>, grown up: step 1 below is Think, step 3 is Act and Observe. The file’s own opening comment says it in three lines:</p>
 ${code({ title: 'app/services/agent/agent.py (step 1)', src: `
 """The agent loop: how one customer message becomes one reply.
 
@@ -44,7 +44,7 @@ ${lines([
 ])}
 <p><code>field(default_factory=list)</code> gives each <code>Turn</code> its own new empty list. (Writing <code>= []</code> would make every turn share one list, a classic Python trap.)</p>
 
-<h2>Call the model</h2>
+<h2>Think: call the model</h2>
 ${code({ title: 'app/services/agent/agent.py (step 1)', src: `
     turn = Turn()
     turn.new_messages.append({"role": "user", "content": [{"type": "text", "text": user_message}]})
@@ -98,7 +98,7 @@ ${lines([
 </ul>
 <p>The loop checks for <code>tool_use</code> blocks instead of trusting <code>stop_reason</code> alone. What matters is what the model actually asked for.</p>
 
-<h2>Run the tools</h2>
+<h2>Act and observe: run the tools</h2>
 ${code({ title: 'app/services/agent/agent.py (step 1)', src: `
         results = []
         for call in tool_uses:

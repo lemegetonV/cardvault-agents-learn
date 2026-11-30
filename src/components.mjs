@@ -83,6 +83,8 @@ export function callout(kind, label, html) {
 export const keyIdea = (html, label = 'Key idea') => callout('key', label, html);
 export const testerEye = (html) => callout('tester', 'Through a tester’s eyes', html);
 export const realWorld = (html) => callout('real', 'In a real bank', html);
+/** A misunderstanding beginners often have, and the truth. */
+export const mixUp = (html) => callout('mixup', 'Common mix-up', html);
 /** A short explanation of a Python construct, where it first appears. */
 export const pyNote = (html, label = 'Python note') => callout('py', label, html);
 
@@ -106,17 +108,28 @@ const SUITE_STEP1 = new URL('../data/cardvault-step1/', import.meta.url);
 const CODE_PATH = /^((?:app|scripts|evals)\/\S+)/;
 const STEP1 = /\(step 1\)$/;
 
+// Excerpts titled toys/<file> are checked against the runnable toy files in toys/.
+const TOYS = new URL('../toys/', import.meta.url);
+const TOY_PATH = /^toys\/(\S+)/;
+
 function checkExcerpt(title, src) {
+  const toy = title.match(TOY_PATH);
+  if (toy) return checkLines(new URL(toy[1], TOYS), title, src);
   const m = title.match(CODE_PATH);
   if (!m) return;
   const step1 = STEP1.test(title);
   const file = new URL(m[1], step1 ? SUITE_STEP1 : SUITE);
   if (!existsSync(file)) { excerptProblems.push(`${m[1]} is not in ${step1 ? 'data/cardvault-step1' : 'data/cardvault'}`); return; }
+  checkLines(file, m[1], src);
+}
+
+function checkLines(file, name, src) {
+  if (!existsSync(file)) { excerptProblems.push(`${name} does not exist`); return; }
   const lines = readFileSync(file, 'utf8').split('\n');
   let at = -1;
   for (const want of src.split('\n').map((l) => l.trim()).filter((l) => l && l !== '...')) {
     const found = lines.findIndex((l, i) => i > at && l.trim() === want);
-    if (found < 0) { excerptProblems.push(`excerpt line not in ${m[1]}: ${want}`); return; }
+    if (found < 0) { excerptProblems.push(`excerpt line not in ${name}: ${want}`); return; }
     at = found;
   }
 }
@@ -158,6 +171,8 @@ export function code({ src, lang = 'python', title = '', note = '' }) {
   const runs = '';
   const ref = STEP1.test(title) ? 'agent-handwritten' : site.cardvaultCommit;
   if (file) right = `<a href="${esc(`${site.cardvaultRepo}/blob/${ref}/${file[1]}`)}">Full file</a>`;
+  const toy = title.match(TOY_PATH);
+  if (toy) right = `<a href="/toys/${esc(toy[1])}" download>Download</a>`;
   return `<div class="code wide-ok"><div class="code-head"><span>${esc(title)}</span><span>${right}</span></div>`
     + `<pre><code>${body}</code></pre>${runs ? `<div class="code-runs">${runs}</div>` : ''}</div>`;
 }
@@ -231,6 +246,11 @@ export function check({ q, options, answer, why }) {
   return `<div class="check" data-answer="${answer}"><p class="q">${md(q)}</p><div class="options">`
     + options.map((o, i) => `<button type="button" class="opt" data-i="${i}">${md(o)}</button>`).join('')
     + `</div><div class="why" hidden>${why}</div></div>`;
+}
+
+/** Two or three check() questions under one heading, near the end of a lesson. */
+export function checkYourself(questions) {
+  return `<h2>Check yourself</h2>${questions.map(check).join('')}`;
 }
 
 // ---------------------------------------------------------------- Step-through sequence diagram

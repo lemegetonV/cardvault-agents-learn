@@ -29,6 +29,9 @@ if (existsSync(path.join(root, 'content/images'))) {
   await cp(path.join(root, 'content/images'), path.join(dist, 'images'), { recursive: true });
 }
 
+// Runnable toy examples, downloadable from the lessons that show them.
+await cp(path.join(root, 'toys'), path.join(dist, 'toys'), { recursive: true });
+
 // Lessons
 const lessons = allLessons();
 const ready = lessons.filter((l) => l.ready && (!process.env.DRAFT || existsSync(path.join(root, 'content/lessons', `${l.id}.mjs`))));

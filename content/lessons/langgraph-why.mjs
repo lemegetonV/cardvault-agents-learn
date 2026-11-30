@@ -25,7 +25,7 @@ ${table(['Feature', 'What it means for CardVault'], [
 <p>LangGraph sits on <strong>LangChain</strong>, a library of shared building blocks. Two of them matter here:</p>
 <ul>
 <li><strong>Message types.</strong> Instead of dictionaries with a <code>role</code>, the conversation is a list of objects: <code>HumanMessage</code> (the customer), <code>AIMessage</code> (the model, possibly with <code>tool_calls</code>), <code>ToolMessage</code> (a tool result, tagged with the call it answers) and <code>SystemMessage</code>.</li>
-<li><strong>Chat models.</strong> <code>ChatAnthropic</code>, from the <code>langchain-anthropic</code> package, wraps the Claude API you met in module 1 behind LangChain’s standard chat-model interface. Other providers have their own classes with the same methods, so the graph does not care which model it calls.</li>
+<li><strong>Chat models.</strong> <code>ChatAnthropic</code>, from the <code>langchain-anthropic</code> package, wraps the Claude API you met in “One call to Claude” behind LangChain’s standard chat-model interface. Other providers have their own classes with the same methods, so the graph does not care which model it calls.</li>
 </ul>
 
 <h2>The model code, before and after</h2>
