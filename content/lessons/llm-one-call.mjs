@@ -51,7 +51,7 @@ ${keyIdea('<p>The API has no memory. Each call is independent, so to continue a 
 
 <h2>The same call inside CardVault</h2>
 <p>CardVault’s assistant makes the same call in <code>llm.py</code>, wrapped in a small <strong>class</strong> so the rest of the code can simply ask “model, reply to this”.</p>
-${code({ title: 'app/services/agent/llm.py', src: `
+${code({ title: 'app/services/agent/llm.py (step 1)', src: `
 class ClaudeModel:
     def __init__(self, model: str) -> None:
         self.model = model
@@ -82,7 +82,7 @@ ${pyNote('<p><strong><code>async</code> and <code>await</code>.</strong> A call 
 
 <h2>What one call costs</h2>
 <p>Price is per million tokens, and output costs more than input. CardVault keeps the prices in a table and works out each call’s cost:</p>
-${code({ title: 'app/services/agent/llm.py', src: `
+${code({ title: 'app/services/agent/llm.py (step 1)', src: `
 PRICES = {
     "claude-opus-5-5": (4.00, 20.00),
     "claude-sonnet-5-5": (2.00, 10.00),

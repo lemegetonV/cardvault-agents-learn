@@ -34,7 +34,7 @@ ${table(['', ''], [
 
 <h2>One message, in order</h2>
 <p>Here is the endpoint’s body, slightly shortened. Read it as five steps.</p>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
 async def chat(
     body: ChatRequest, request: Request, customer: Customer = Depends(require_customer)
 ) -> ChatReply:

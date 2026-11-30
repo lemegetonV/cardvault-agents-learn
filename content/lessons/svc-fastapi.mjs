@@ -13,7 +13,7 @@ ${figure({ svg: fastapiRequest(), caption: 'What happens to one request. Your fu
 
 <h2>Describing the request and the response</h2>
 <p>Before the endpoint, <code>api.py</code> describes the JSON it accepts and the JSON it returns, as two pydantic classes:</p>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
 class ChatRequest(BaseModel):
     conversation_id: uuid.UUID | None = Field(
         None, description="Continue this conversation. Leave it out to start a new one."
@@ -35,7 +35,7 @@ ${lines([
 ])}
 
 <h2>The route</h2>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
 router = APIRouter(prefix="/v1/chat", tags=["chat"])
 ...
 @router.post(
@@ -113,7 +113,7 @@ ${code({ title: 'GET /openapi.json → components.schemas.ChatRequest (real outp
 
 <h2>How the service is put together</h2>
 <p>A file of routes is not yet a running service. <code>main.py</code> builds the app with CardVault’s shared <code>create_app</code>, which every service uses:</p>
-${code({ title: 'app/services/agent/main.py', src: `
+${code({ title: 'app/services/agent/main.py (step 1)', src: `
 app = create_app(
     ServiceSpec(
         name="agent",

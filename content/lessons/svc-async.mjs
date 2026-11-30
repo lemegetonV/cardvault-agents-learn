@@ -21,13 +21,13 @@ ${figure({ svg: asyncTimeline(), caption: 'Two chats, one process. With async, e
 
 <h2>The await points in one chat</h2>
 <p>Every slow step in the agent is awaited. Here are three you have already read:</p>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
     turn = await run_turn(model, history, body.message, bearer_token(request) or "")
 ` })}
-${code({ title: 'app/services/agent/llm.py', src: `
+${code({ title: 'app/services/agent/llm.py (step 1)', src: `
         response = await self.client.messages.create(
 ` })}
-${code({ title: 'app/services/agent/tools.py', src: `
+${code({ title: 'app/services/agent/tools.py (step 1)', src: `
     async with http_client.client(base_url) as client:
         response = await client.get(
             path, params=params, headers={"Authorization": f"Bearer {token}"}

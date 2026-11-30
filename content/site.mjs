@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '22054af',
+  cardvaultCommit: 'ebb8eba',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -49,8 +49,8 @@ export const tracks = [
         title: 'LangGraph',
         blurb: 'The same agent on the framework teams use in production, with human approval and memory.',
         lessons: [
-          ['langgraph-why', 'Why teams use a framework', false],
-          ['langgraph-graph', 'The agent as a graph', false],
+          ['langgraph-why', 'Why teams use a framework', true],
+          ['langgraph-graph', 'The agent as a graph', true],
           ['langgraph-interrupts', 'Asking the customer first: interrupts', false],
           ['langgraph-memory', 'Remembering the conversation', false],
         ],

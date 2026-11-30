@@ -99,14 +99,19 @@ export function lines(rows, title = 'Line by line') {
 
 // Excerpts titled with a CardVault path (app/..., scripts/..., evals/...) are checked against the copy in data/cardvault/.
 export const excerptProblems = [];
+// A title ending in "(step 1)" quotes the hand-written agent from build step 1, checked against
+// data/cardvault-step1/ and linked to the git tag agent-handwritten.
 const SUITE = new URL('../data/cardvault/', import.meta.url);
+const SUITE_STEP1 = new URL('../data/cardvault-step1/', import.meta.url);
 const CODE_PATH = /^((?:app|scripts|evals)\/\S+)/;
+const STEP1 = /\(step 1\)$/;
 
 function checkExcerpt(title, src) {
   const m = title.match(CODE_PATH);
   if (!m) return;
-  const file = new URL(m[1], SUITE);
-  if (!existsSync(file)) { excerptProblems.push(`${m[1]} is not in data/cardvault`); return; }
+  const step1 = STEP1.test(title);
+  const file = new URL(m[1], step1 ? SUITE_STEP1 : SUITE);
+  if (!existsSync(file)) { excerptProblems.push(`${m[1]} is not in ${step1 ? 'data/cardvault-step1' : 'data/cardvault'}`); return; }
   const lines = readFileSync(file, 'utf8').split('\n');
   let at = -1;
   for (const want of src.split('\n').map((l) => l.trim()).filter((l) => l && l !== '...')) {
@@ -151,7 +156,8 @@ export function code({ src, lang = 'python', title = '', note = '' }) {
   const file = title.match(CODE_PATH);
   let right = esc(note || (lang === 'text' ? '' : lang));
   const runs = '';
-  if (file) right = `<a href="${esc(`${site.cardvaultRepo}/blob/${site.cardvaultCommit}/${file[1]}`)}">Full file</a>`;
+  const ref = STEP1.test(title) ? 'agent-handwritten' : site.cardvaultCommit;
+  if (file) right = `<a href="${esc(`${site.cardvaultRepo}/blob/${ref}/${file[1]}`)}">Full file</a>`;
   return `<div class="code wide-ok"><div class="code-head"><span>${esc(title)}</span><span>${right}</span></div>`
     + `<pre><code>${body}</code></pre>${runs ? `<div class="code-runs">${runs}</div>` : ''}</div>`;
 }

@@ -21,7 +21,7 @@ ${table(['Table', 'One row per', 'Why it exists'], [
 
 <h2>Tables in Python</h2>
 <p>CardVault describes its tables in Python with <strong>SQLAlchemy</strong>, the standard Python toolkit for SQL databases. Here is <code>turns</code>:</p>
-${code({ title: 'app/services/agent/models.py', src: `
+${code({ title: 'app/services/agent/models.py (step 1)', src: `
 turns = sa.Table(
     "turns",
     metadata,
@@ -53,7 +53,7 @@ ${lines([
 
 <h2>Writing a row, inside a transaction</h2>
 <p>At the end of each turn, <code>api.py</code> stores the new messages and the turn:</p>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
     async with db.transaction() as s:
         await s.execute(
             messages.insert(),
@@ -97,7 +97,7 @@ ${code({ title: 'app/shared/db.py', src: `
 ${pyNote('<p><strong>Context managers and <code>yield</code>.</strong> Anything you can use with <code>with</code> is a <em>context manager</em>: it runs some code before the block and some after, even when the block fails. <code>@asynccontextmanager</code> builds one from a function: the code before <code>yield</code> runs on entry (open a session, begin a transaction), <code>yield session</code> hands the session to the <code>as s</code> of the caller, and when the caller’s block ends, the function finishes (commit, or roll back on an error, then close).</p>')}
 
 <h2>Reading rows back</h2>
-${code({ title: 'app/services/agent/api.py', src: `
+${code({ title: 'app/services/agent/api.py (step 1)', src: `
 async def load_history(s, conversation_id: uuid.UUID) -> list[dict]:
     rows = (
         await s.execute(
@@ -175,7 +175,7 @@ FROM turns ORDER BY created_at DESC LIMIT 4;
 
 <h2>Migrations: how the tables get there</h2>
 <p>A table description in Python does not create the table. CardVault uses <strong>Alembic</strong> for that: each change to the schema is a numbered <strong>migration</strong> file with an <code>upgrade()</code> function, and Alembic records in the database which ones have run. When the agent’s container starts, it runs any migrations not yet applied, then starts the web server.</p>
-${code({ title: 'app/services/agent/migrations/versions/0001_initial.py', src: `
+${code({ title: 'app/services/agent/migrations/versions/0001_initial.py (step 1)', src: `
 revision = "0001"
 down_revision = None
 ...

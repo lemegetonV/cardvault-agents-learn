@@ -195,3 +195,71 @@ export function asyncTimeline() {
   b += text(450, 264, 'both done in about half the time', 't-sm t-muted', 'start');
   return svg(W, H, 'Without async, the process sits idle while alice waits for Claude, and bob starts only when she is done. With async, alice\'s request pauses at await, bob\'s request runs meanwhile, and both waits overlap.', b);
 }
+
+/** Why a pause needs saved state: one action, two HTTP requests, minutes apart. */
+export function pauseAcrossRequests() {
+  const W = 880, H = 300;
+  let b = '';
+  b += text(20, 28, 'Request 1', 't-md', 'start');
+  b += box(20, 44, 190, 64, 'Customer asks', { kind: 'plain', sub: '“remove my card”' });
+  b += arrow([[210, 76], [256, 76]]);
+  b += box(260, 44, 190, 64, 'Agent proposes', { kind: 'event', sub: 'remove_card_from_wallet' });
+  b += arrow([[450, 76], [496, 76]]);
+  b += box(500, 44, 170, 64, 'Pause', { kind: 'bank', sub: 'reply: please confirm' });
+  b += arrow([[585, 108], [585, 150]]);
+  b += box(500, 154, 170, 56, 'Saved state', { kind: 'bank', sub: 'Postgres' });
+  b += text(690, 186, 'seconds or hours', 't-sm t-muted', 'start');
+  b += text(20, 236, 'Request 2', 't-md', 'start');
+  b += box(20, 250, 190, 40, 'Customer presses Confirm', { kind: 'plain', cls: 't-sm' });
+  b += arrow([[210, 270], [496, 270]]);
+  b += arrow([[585, 210], [585, 246]]);
+  b += box(500, 250, 170, 40, 'Resume where it stopped', { kind: 'bank', cls: 't-sm' });
+  b += arrow([[670, 270], [716, 270]]);
+  b += box(720, 250, 140, 40, 'Card removed', { kind: 'bank', cls: 't-sm' });
+  return svg(W, H, 'In the first request the customer asks, the agent proposes an action and pauses, and its state is saved in Postgres. In a second request, maybe much later, the customer presses Confirm and the agent resumes exactly where it stopped and carries out the action.', b);
+}
+
+/** CardVault's LangGraph graph: three nodes and the routes between them. */
+export function agentGraph() {
+  const W = 880, H = 330;
+  let b = '';
+  b += box(20, 136, 90, 50, 'START', { kind: 'plain', cls: 't-md' });
+  b += arrow([[110, 161], [166, 161]]);
+  b += box(170, 126, 170, 70, 'call_model', { kind: 'bank', sub: 'ask Claude' });
+  b += arrow([[340, 161], [436, 161]], 'ln-event', 'ah-event');
+  b += text(388, 151, 'tools asked', 't-sm');
+  b += box(440, 126, 170, 70, 'run_tools', { kind: 'bank', sub: 'read-only tools run' });
+  b += arrow([[525, 126], [525, 72], [255, 72], [255, 122]]);
+  b += text(390, 62, 'results added: ask again', 't-sm');
+  b += arrow([[610, 161], [696, 161]], 'ln-event', 'ah-event');
+  b += text(653, 151, 'action', 't-sm');
+  b += box(700, 126, 160, 70, 'confirm', { kind: 'event', sub: 'interrupt()' });
+  b += arrow([[780, 196], [780, 290], [255, 290], [255, 200]]);
+  b += text(520, 282, 'after Confirm or Cancel: ask again', 't-sm');
+  b += arrow([[255, 196], [255, 236], [110, 236]], 'ln-mock', 'ah-mock');
+  b += box(20, 216, 90, 44, 'END', { kind: 'plain', cls: 't-md' });
+  b += text(182, 228, 'answered', 't-sm');
+  b += arrow([[525, 196], [525, 236], [114, 248]], 'ln-stop', 'ah');
+  b += text(540, 232, 'over 8 tool calls', 't-sm t-muted', 'start');
+  return svg(W, H, 'The graph starts at call_model. If the model asks for tools, run_tools runs the read-only ones and the graph asks the model again. If the model proposes an action, the graph goes to confirm, which pauses with interrupt until the customer answers, then asks the model again. When the model answers without tools, or after 8 tool calls, the graph ends.', b);
+}
+
+/** A checkpoint is saved after every step, keyed by the conversation. */
+export function checkpointsLine() {
+  const W = 880, H = 230;
+  let b = '';
+  const steps = ['input', 'call_model', 'run_tools', 'paused', 'confirm', 'call_model'];
+  steps.forEach((s, i) => {
+    const x = 20 + i * 142;
+    b += box(x, 40, 120, 50, s, { kind: s === 'paused' ? 'event' : 'bank', cls: 't-sm' });
+    if (i) b += arrow([[x - 22, 65], [x - 2, 65]]);
+    b += `<circle class="dot-save" cx="${x + 60}" cy="128" r="9"/>`;
+    b += arrow([[x + 60, 90], [x + 60, 115]], 'ln-mock', 'ah-mock');
+  });
+  b += `<rect class="zone" x="20" y="150" width="840" height="56" rx="12"/>`;
+  b += text(440, 176, 'checkpoints table · thread_id = the conversation_id', 't-md');
+  b += text(440, 196, 'each dot: the whole state after that step', 't-sm t-muted');
+  b += text(497, 24, 'request 1 ends here', 't-sm t-muted');
+  b += text(710, 24, 'request 2', 't-sm t-muted');
+  return svg(W, H, 'After every step of the graph, the checkpointer saves the whole state as one checkpoint in Postgres, under the conversation id. When the graph pauses, the last checkpoint is where the next request resumes.', b);
+}
