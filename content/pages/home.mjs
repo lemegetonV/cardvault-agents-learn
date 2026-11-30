@@ -23,7 +23,7 @@ export function homePage() {
 <p class="eyebrow"><span class="chip">From SDET to agents</span><span>Build it, then prove it works</span></p>
 <h1>Build an AI agent on a real app, then learn to evaluate it.</h1>
 <p class="lede">CardVault Bank is getting a support assistant: customers ask about their cards, wallet and payments in plain language, and an AI model answers by calling the bank’s own APIs. You will build it one step at a time, then learn how teams prove an agent behaves before they let customers near it.</p>
-<div class="cta"><a class="btn primary" href="${lessonUrl('llm-what-it-is')}">Start with lesson 1</a></div>
+<div class="cta"><a class="btn primary" href="${lessonUrl('py-data')}">Start with lesson 1</a><a class="btn" href="${lessonUrl('llm-what-it-is')}">Know Python? Start with models</a></div>
 </section>
 
 <div class="how">
@@ -31,7 +31,7 @@ export function homePage() {
 <div><b>2</b><p><strong>Observe.</strong> Every model call and tool call traced, with its cost and its time.</p></div>
 <div><b>3</b><p><strong>Evaluate.</strong> Guardrail tests, datasets, pass rates, DeepEval, an LLM judge and red-teaming.</p></div>
 </div>
-<p class="how-note">Each lesson is a short read built around one idea and one file of the real code, and ends with how to say it in an interview. New to CardVault, Python or API testing? The <a href="${site.basicsSite}">CardVault Learn</a> site covers the app and the testing basics this course builds on.</p>
+<p class="how-note">Each lesson is a short read built around one idea, starts with a tiny example you can run when the idea is new, then shows the real code, and ends with how to say it in an interview. New to CardVault, Python or API testing? The <a href="${site.basicsSite}">CardVault Learn</a> site covers the app and the testing basics this course builds on.</p>
 
 ${tracks.map(trackSection).join('')}
 </div>`;

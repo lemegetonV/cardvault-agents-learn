@@ -18,6 +18,15 @@ export const tracks = [
     blurb: 'CardVault Bank gets a support assistant. Build it step by step, then learn to measure whether it behaves.',
     modules: [
       {
+        title: 'Python you need',
+        blurb: 'The small set of Python this course relies on, each idea with a tiny example you can run.',
+        lessons: [
+          ['py-data', 'Dictionaries, lists and JSON', true],
+          ['py-functions-classes', 'Functions, classes and @ decorators', true],
+          ['py-async', 'async and await in one example', true],
+        ],
+      },
+      {
         title: 'Language models for builders',
         blurb: 'What a model is, what one call to it looks like, and what it costs.',
         lessons: [
@@ -30,6 +39,7 @@ export const tracks = [
         blurb: 'Tools, the agent loop and a fake model for tests, all in plain Python.',
         lessons: [
           ['agent-what-makes-an-agent', 'What makes it an agent', true],
+          ['agent-from-scratch', 'An agent in 40 lines', true],
           ['agent-service-map', 'The agent-service map', true],
           ['agent-tools', 'Tools: how the model asks for help', true],
           ['agent-loop', 'The agent loop, line by line', true],
@@ -50,6 +60,7 @@ export const tracks = [
         blurb: 'The same agent on the framework teams use in production, with human approval and memory.',
         lessons: [
           ['langgraph-why', 'Why teams use a framework', true],
+          ['langgraph-toy', 'A toy graph first', true],
           ['langgraph-graph', 'The agent as a graph', true],
           ['langgraph-interrupts', 'Asking the customer first: interrupts', true],
           ['langgraph-memory', 'Remembering the conversation', true],

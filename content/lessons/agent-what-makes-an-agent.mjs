@@ -1,4 +1,4 @@
-import { figure, sequence, keyIdea, testerEye, interview } from '../../src/components.mjs';
+import { figure, sequence, keyIdea, testerEye, interview, mixUp, checkYourself, table } from '../../src/components.mjs';
 import { workflowVsAgent } from '../diagrams/agents.mjs';
 
 export default {
@@ -15,6 +15,16 @@ ${figure({ svg: workflowVsAgent(), caption: 'The same pieces, driven two ways. I
 <p>In a <strong>workflow</strong>, your code decides the steps in advance: fetch the last declined payment, then ask the model to explain it in friendly words, then reply. That is predictable and easy to test, but it only handles the questions you planned for. “Is my debit card in the wallet?” needs a different workflow, and so does every other question.</p>
 <p>In an <strong>agent</strong>, you give the model a set of <strong>tools</strong> and let it decide which to use. For each question it picks a tool, your code runs it, the result goes back to the model, and the model either picks another tool or answers. One agent can handle questions nobody wrote a workflow for.</p>
 ${keyIdea('<p>An agent is a model in a loop: it chooses an action, your code carries it out, the model sees the result and chooses again, until it can answer. The model decides; your code does.</p>')}
+
+<h2>The cycle: Think, Act, Observe</h2>
+<p>Every agent, in every framework, repeats the same three steps. It helps to learn their names now, because the rest of the course uses them.</p>
+${table(['Step', 'Who does it', 'In alice’s question'], [
+  ['**Think**', 'the model', 'reads the conversation and decides it needs her declined payments'],
+  ['**Act**', 'your code', 'runs the tool the model asked for, with alice’s login'],
+  ['**Observe**', 'your code, then the model', 'the result is added to the conversation for the model to read'],
+])}
+<p>Then it thinks again: either it needs another tool, or it can answer. This pattern has a name you will hear in interviews: <strong>ReAct</strong>, short for <em>reasoning and acting</em>, from a 2022 research paper. Older agents had the model write “Thought: … Action: …” as plain text that the code had to pick apart. Today’s models, Claude included, send tool requests as structured data instead, which is what CardVault uses, but the cycle is the same.</p>
+${mixUp('<p>Think, Act and Observe are not three different programs. They are three moments in one loop, and only the first one is the model. Act and Observe are ordinary code you write and test.</p>')}
 
 <h2>How tool use works</h2>
 <p>The model still only writes text. It never calls an API itself. What happens instead:</p>
@@ -54,6 +64,21 @@ ${sequence({
 <p>Agents cost more (several model calls per question), are slower, and are harder to test than fixed code. A good rule: use a single model call or a workflow when the steps are known in advance, and an agent only when the next step genuinely depends on what was found. A support assistant that faces open questions is a fair case for an agent. A nightly job that summarises the day’s declines is not; it is one workflow.</p>
 
 ${testerEye('<p>An agent gives you two things to test. The <em>code</em>: tools, permissions, limits, storage, which behave exactly the same every run. And the <em>model’s choices</em>: did it pick the right tool, with the right input, and use the result honestly? The first is ordinary testing. The second is what evaluation is for.</p>')}
+
+${checkYourself([
+  {
+    q: 'alice asks “Is my debit card in the wallet?”. The model replies with a request for the `get_wallet_status` tool. What has happened at the bank so far?',
+    options: ['The bank has sent her wallet status', 'Nothing: the model has only asked', 'Her card has been checked and updated', 'The model has called the bank API'],
+    answer: 1,
+    why: '<p>The reply is a request (Think). Nothing happens until your code runs the tool (Act). The model never calls an API itself.</p>',
+  },
+  {
+    q: 'A nightly job must summarise every declined payment of the day, always in the same steps. Agent or workflow?',
+    options: ['Agent, because it uses a model', 'Workflow, because the steps are known in advance', 'Neither, models cannot summarise', 'Agent, because it handles money'],
+    answer: 1,
+    why: '<p>The steps never change (fetch the declines, summarise them), so fixed code with one model call is cheaper, faster and easier to test. An agent earns its cost when the next step depends on what was found.</p>',
+  },
+])}
 
 ${interview({
   say: `<p>“An agent is a model running in a loop with tools. Each turn it either asks for a tool, which my code runs and returns, or it answers. The model never executes anything itself, so the rules that matter, whose data it can see, how many calls it can make, what needs the user’s confirmation, are enforced in code. I would only use an agent where the steps depend on what is found; when the steps are fixed, a workflow is cheaper and easier to test.”</p>`,

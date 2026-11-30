@@ -67,7 +67,7 @@ ${lines([
 <p>The queue is filled by a <strong>test-only</strong> endpoint, <code>POST /test/fake-model</code>, which takes a customer id and a list of replies. It needs the test key, so customers can never reach it.</p>
 
 <h2>One scripted turn, for real</h2>
-<p>Here is alice’s question from module 2, scripted and run against a local CardVault. The two replies say: first ask for her latest declined purchase, then answer.</p>
+<p>Here is alice’s question from earlier in this module, scripted and run against a local CardVault. The two replies say: first ask for her latest declined purchase, then answer.</p>
 ${terminal([
   ['curl -X POST localhost:8006/test/fake-model -H "X-Test-Key: …" -d \'{"customer_id": "a11ce000-…", "replies": [{"tool": "list_wallet_transactions", "input": {"status": "DECLINED", "limit": 1}}, {"text": "Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend."}]}\'', '204'],
   ['curl -X POST localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -d \'{"message": "Why was my last payment declined?"}\'', '{"conversation_id":"44ca21ba-…","reply":"Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend.","trace_id":"8e3e6349-…"}'],
@@ -102,7 +102,7 @@ ${table(['Scripted', 'Checked'], [
 ])}
 
 <h2>What a fake cannot tell you</h2>
-<p>Every check above would pass with a model that chose the wrong tool, invented an amount or ignored the tool result, because the test chose for it. Whether Claude picks <code>list_wallet_transactions</code> for this question, and reports $90,215.75 rather than a made-up figure, needs the real model, run several times, with the answer checked against the bank’s data. That is <strong>evaluation</strong>, and it comes in module 8.</p>
+<p>Every check above would pass with a model that chose the wrong tool, invented an amount or ignored the tool result, because the test chose for it. Whether Claude picks <code>list_wallet_transactions</code> for this question, and reports $90,215.75 rather than a made-up figure, needs the real model, run several times, with the answer checked against the bank’s data. That is <strong>evaluation</strong>, and it comes in the Evaluation module.</p>
 
 ${testerEye('<p>Split agent testing in two. Deterministic tests with a fake model: run on every change, in CI, free, exact assertions. Evaluations with the real model: run less often, cost money, and use pass rates and judges. Mixing them up gives either flaky CI or false confidence.</p>')}
 

@@ -37,3 +37,11 @@ A learning site that takes the owner from QA/SDET towards **agent development an
 
 - Anything about CardVault's seeded bugs or the agent bug flags (names, where the code lives, the answer key in `docs/private/`). Saying that stage has known bugs is fine.
 - API keys, test keys, passwords other than the public seed password `CardVault-Demo-1`, the tools URL, or anything from `.env` files.
+
+## Beginner-first pattern (owner, 2026-11-30, pilot)
+
+The owner found the lessons hard (new to development and to Python beyond basics) and pointed to the Hugging Face Agents Course as the model. Pilot: a "Python you need" module first, and toy-first lessons.
+- A new idea starts with a tiny runnable toy in `toys/` (no API key; plain Python, or LangGraph for the graph toy), then the real CardVault code. Code titled `toys/<file>` is checked against `toys/`, gets a Download link, and its output must be real.
+- Name the agent cycle **Think → Act → Observe** (the ReAct pattern) and reuse those words wherever the real code shows a step.
+- `mixUp()` for a common misunderstanding; `checkYourself([...])` with two or three questions before the interview corner, each with an explanation of the right answer and the wrong ones.
+- Refer to other lessons by name and link, never by module or lesson number (numbers shift).
