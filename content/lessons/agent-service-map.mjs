@@ -1,4 +1,4 @@
-import { figure, tree, code, table, keyIdea, testerEye, interview } from '../../src/components.mjs';
+import { figure, tree, code, table, keyIdea, testerEye, interview, lines, pyNote } from '../../src/components.mjs';
 import { serviceMap } from '../diagrams/agents.mjs';
 
 export default {
@@ -56,6 +56,17 @@ async def chat(
     ...
     return ChatReply(conversation_id=conversation_id, reply=turn.reply, trace_id=trace_id)
 ` })}
+${lines([
+  ['async def chat(body: ChatRequest, request: Request, customer: Customer = Depends(...)) -> ChatReply:', '<p>The function FastAPI runs for each <code>POST /v1/chat</code>. Its parameters are filled in by FastAPI, not by our code: <code>body</code> is the JSON the customer sent, already checked against <code>ChatRequest</code>; <code>request</code> is the raw HTTP request; <code>customer</code> is the signed-in customer. <code>-> ChatReply</code> says what it returns. The <a href="/learn/svc-fastapi/">FastAPI lesson</a> takes each of these apart.</p>'],
+  ['if body.conversation_id is None:', '<p><code>None</code> is Python’s “no value”. The customer left <code>conversation_id</code> out, so this is a new chat. Use <code>is None</code> (not <code>== None</code>) to test for it.</p>'],
+  ['conversation_id = uuid.uuid4()', '<p>Makes a new random id, such as <code>44ca21ba-…</code>. A <strong>UUID</strong> is practically impossible to guess or repeat.</p>'],
+  ['history: list[dict] = []', '<p>An empty list, with a type hint saying it will hold dictionaries (the earlier messages). A new chat has none.</p>'],
+  ['async with db.session() as s:', '<p>Opens a database session for the indented lines and closes it afterwards, even if one of them fails. <code>with</code> is Python’s “open, use, always tidy up” statement; <code>async with</code> is the version that can wait. The <a href="/learn/svc-postgres/">Postgres lesson</a> covers sessions.</p>'],
+  ['turn = await run_turn(model, history, body.message, token)', '<p>Runs the agent loop and waits for it. Everything AI happens inside this one line.</p>'],
+  ['time.monotonic()', '<p>A clock for measuring durations. Taking it before and after the turn gives the latency in seconds; <code>* 1000</code> and <code>int(...)</code> turn that into whole milliseconds.</p>'],
+  ['return ChatReply(conversation_id=…, reply=…, trace_id=…)', '<p>Builds the response object. FastAPI turns it into JSON for the customer.</p>'],
+])}
+<p>So, as five steps:</p>
 <ol>
 <li><strong>Who is asking.</strong> <code>Depends(require_customer)</code> checks the login token before any of this runs. A missing or expired token never reaches the agent.</li>
 <li><strong>Which conversation.</strong> No <code>conversation_id</code> means a new chat with an empty history. Otherwise <code>own_conversation</code> checks it belongs to this customer, and <code>load_history</code> reads its earlier messages, because the model has no memory of its own.</li>

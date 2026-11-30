@@ -1,4 +1,4 @@
-import { figure, code, terminal, keyIdea, testerEye, interview, table } from '../../src/components.mjs';
+import { figure, code, terminal, keyIdea, testerEye, interview, table, lines } from '../../src/components.mjs';
 import { swapModel } from '../diagrams/agents.mjs';
 
 export default {
@@ -24,6 +24,13 @@ def get_model(customer_id: uuid.UUID) -> ClaudeModel | FakeModel:
         return FakeModel(customer_id)
     return ClaudeModel(name)
 ` })}
+${lines([
+  ['os.environ.get("ANTHROPIC_API_KEY")', '<p><code>os.environ</code> holds the process’s environment variables as a dictionary-like object; <code>.get</code> returns the value or <code>None</code>. Docker Compose sets these from the <code>.env</code> file.</p>'],
+  ['if not …: return "fake"', '<p>No key (or an empty one) means the fake. The function stops at the first <code>return</code> it reaches.</p>'],
+  ['os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL', '<p>Use the model named in the environment, or the default (<code>claude-haiku-5-5</code>) when none is set.</p>'],
+  ['-> ClaudeModel | FakeModel', '<p>The type hint says the function returns one of the two classes. <code>|</code> means “or”.</p>'],
+  ['return FakeModel(customer_id)', '<p>Creates a fake for this customer, so each customer’s scripted replies stay separate.</p>'],
+])}
 <p>No API key means the fake model. With a key, <code>ANTHROPIC_MODEL</code> picks the real model, and setting it to <code>fake</code> forces the fake even when a key is present. So the CI pipeline and a fresh laptop run the fake, with no key and no cost.</p>
 
 <h2>The fake itself</h2>
@@ -42,6 +49,14 @@ ${code({ title: 'app/services/agent/llm.py', src: `
         block = {"type": "text", "text": scripted["text"]}
         return ModelReply([block], "end_turn", 0, 0, self.model)
 ` })}
+${lines([
+  ['queue = self.queues[self.customer_id]', '<p><code>queues</code> is a dictionary shared by every <code>FakeModel</code> (it is defined on the class, not on each object), from customer id to that customer’s queue. A <code>deque</code> (“deck”) is a list built for taking items off the front quickly.</p>'],
+  ['queue.popleft() if queue else {"text": "…"}', '<p>A one-line <code>if</code>: take the oldest reply if the queue has any, otherwise use a fixed answer. An empty queue counts as false.</p>'],
+  ['if "tool" in scripted:', '<p><code>in</code> on a dictionary checks whether a key exists.</p>'],
+  ['f"toolu_fake_{uuid.uuid4().hex[:12]}"', '<p>Builds an id that looks like Claude’s: a new random UUID as hexadecimal text, cut to its first 12 characters with <code>[:12]</code> (a <strong>slice</strong>: “from the start up to position 12”).</p>'],
+  ['scripted.get("input", {})', '<p>The scripted tool input, or an empty dictionary if the test gave none.</p>'],
+  ['ModelReply([block], "tool_use", 0, 0, self.model)', '<p>Returns the same <code>ModelReply</code> object Claude’s class returns: content blocks, stop reason, 0 input and 0 output tokens, and the model name <code>"fake"</code>. Here the values are passed by position, in the order the dataclass lists its fields.</p>'],
+])}
 <ul>
 <li>Each customer has a <strong>queue</strong> of scripted replies. <code>popleft()</code> takes the oldest one, so replies come out in the order they were added.</li>
 <li>A scripted <code>{"tool": ...}</code> becomes a <code>tool_use</code> block, exactly the shape Claude would send, with stop reason <code>tool_use</code>.</li>
@@ -87,7 +102,7 @@ ${table(['Scripted', 'Checked'], [
 ])}
 
 <h2>What a fake cannot tell you</h2>
-<p>Every check above would pass with a model that chose the wrong tool, invented an amount or ignored the tool result, because the test chose for it. Whether Claude picks <code>list_wallet_transactions</code> for this question, and reports $90,215.75 rather than a made-up figure, needs the real model, run several times, with the answer checked against the bank’s data. That is <strong>evaluation</strong>, and it comes in module 7.</p>
+<p>Every check above would pass with a model that chose the wrong tool, invented an amount or ignored the tool result, because the test chose for it. Whether Claude picks <code>list_wallet_transactions</code> for this question, and reports $90,215.75 rather than a made-up figure, needs the real model, run several times, with the answer checked against the bank’s data. That is <strong>evaluation</strong>, and it comes in module 8.</p>
 
 ${testerEye('<p>Split agent testing in two. Deterministic tests with a fake model: run on every change, in CI, free, exact assertions. Evaluations with the real model: run less often, cost money, and use pass rates and judges. Mixing them up gives either flaky CI or false confidence.</p>')}
 

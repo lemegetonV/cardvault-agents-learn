@@ -255,6 +255,19 @@ code { font-family: var(--font-mono); font-size: 0.85em; background: var(--line-
 .callout.real { background: var(--mock-soft); border-color: transparent; }
 .callout.real .label { color: var(--mock); }
 .callout p { margin-bottom: 10px; }
+.callout.py { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--muted); }
+.callout.py code { white-space: nowrap; }
+.code + .lines { margin-top: -28px; }
+.code:has(+ .lines) { border-radius: var(--radius) var(--radius) 0 0; }
+.lines { margin: 0 0 28px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 6px 18px 10px; }
+.lines-title { font: 600 0.72rem/1.2 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 10px 0 6px; }
+.line-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 18px; padding: 9px 0; border-top: 1px solid var(--line); }
+.line-row:first-of-type { border-top: 0; }
+.line-code { font-family: var(--font-mono); font-size: 0.82rem; overflow-wrap: anywhere; align-self: start; background: none; padding: 0; color: var(--accent-strong); }
+.line-say { font-size: 0.95rem; }
+.line-say p { margin: 0 0 6px; }
+.line-say > :last-child { margin-bottom: 0; }
+@media (max-width: 640px) { .line-row { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Figures ---------- */
 figure { margin: 32px 0; }

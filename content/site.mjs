@@ -37,6 +37,15 @@ export const tracks = [
         ],
       },
       {
+        title: 'The agent as a web service',
+        blurb: 'FastAPI, Postgres and async Python: the service layer around the agent, the part every agent job also expects.',
+        lessons: [
+          ['svc-fastapi', 'FastAPI: the agent’s API', true],
+          ['svc-postgres', 'Postgres: the agent’s memory and records', true],
+          ['svc-async', 'Async Python: serving many chats at once', true],
+        ],
+      },
+      {
         title: 'LangGraph',
         blurb: 'The same agent on the framework teams use in production, with human approval and memory.',
         lessons: [

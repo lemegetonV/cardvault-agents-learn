@@ -83,6 +83,17 @@ export function callout(kind, label, html) {
 export const keyIdea = (html, label = 'Key idea') => callout('key', label, html);
 export const testerEye = (html) => callout('tester', 'Through a tester’s eyes', html);
 export const realWorld = (html) => callout('real', 'In a real bank', html);
+/** A short explanation of a Python construct, where it first appears. */
+export const pyNote = (html, label = 'Python note') => callout('py', label, html);
+
+/**
+ * A code walk-through: each row is [code fragment, plain explanation (HTML)].
+ * Use it right under a code block, for the lines a beginner cannot read yet.
+ */
+export function lines(rows, title = 'Line by line') {
+  const body = rows.map(([frag, html]) => `<div class="line-row"><code class="line-code">${esc(frag)}</code><div class="line-say">${html}</div></div>`).join('');
+  return `<div class="lines"><p class="lines-title">${esc(title)}</p>${body}</div>`;
+}
 
 // ---------------------------------------------------------------- Code, screenshots, interview corner
 
