@@ -1,4 +1,4 @@
-import { code, sequence, keyIdea, testerEye, interview, table, lines, pyNote } from '../../src/components.mjs';
+import { code, terminal, sequence, keyIdea, testerEye, interview, table, lines, pyNote } from '../../src/components.mjs';
 
 export default {
   minutes: 12,
@@ -102,7 +102,67 @@ ${pyNote('<p><strong>Two functions called <code>confirm</code>.</strong> <code>g
 
 <h2>The real thing</h2>
 <p>These are real responses from a local CardVault running Claude (<code>claude-haiku-5-5</code>), for a test customer with one credit card in the wallet:</p>
-TERMINAL_CONFIRM
+${code({ title: 'Request 1 · POST /v1/chat (real response)', lang: 'json', src: `
+{
+  "conversation_id": "c97cc39c-f94c-42a9-aee4-cd64b0eeadc7",
+  "reply": "Please confirm: Remove your CREDIT card ending 2008 from the wallet.",
+  "trace_id": "05cd390f-fb1f-47bc-a908-18d2b62065f9",
+  "pending_action": {
+    "tool": "remove_card_from_wallet",
+    "summary": "Remove your CREDIT card ending 2008 from the wallet"
+  }
+}
+` })}
+<p>The graph is paused. Two checks between the requests show it:</p>
+${terminal([
+  ['curl -i -X POST localhost:8006/v1/chat -H "Authorization: Bearer $TOKEN" … -d \'{"conversation_id": "c97cc39c-…", "message": "hello?"}\'', 'HTTP/1.1 409 Conflict\n\n{"error_code":"ACTION_PENDING","message":"Confirm or cancel the pending action first","correlation_id":"e21910b0-…"}'],
+  ['curl localhost:8003/v1/wallet/cards/10143d23-… -H "Authorization: Bearer $TOKEN" | jq \'{enrollment_status: .enrollment.status}\'', '{\n  "enrollment_status": "ENROLLED"\n}'],
+], 'Terminal (between the two requests; ids shortened with …)')}
+<p>Still <code>ENROLLED</code>: the proposal changed nothing. Now the customer presses Confirm:</p>
+${code({ title: 'Request 2 · POST /v1/chat/confirm {"confirm": true} (real response)', lang: 'json', src: `
+{
+  "conversation_id": "c97cc39c-f94c-42a9-aee4-cd64b0eeadc7",
+  "reply": "Your CREDIT card ending 2008 has been removed from your checkout wallet. The card itself is still active, so you can keep using it outside the wallet.",
+  "trace_id": "b2d66221-6959-4b16-b66d-7bbf9712ed93",
+  "pending_action": null
+}
+` })}
+${terminal([
+  ['curl -i -X POST localhost:8006/v1/chat/confirm … -d \'{"conversation_id": "c97cc39c-…", "confirm": true}\'', 'HTTP/1.1 409 Conflict\n\n{"error_code":"NO_PENDING_ACTION","message":"There is no action waiting for an answer","correlation_id":"d091e41a-…"}'],
+  ['curl localhost:8003/v1/wallet/cards/10143d23-… -H "Authorization: Bearer $TOKEN" | jq \'{enrollment_status: .enrollment.status}\'', '{\n  "enrollment_status": "REMOVED"\n}'],
+], 'Terminal (after Confirm)')}
+<p>A second Confirm is refused, because nothing is pending any more, and the card is now <code>REMOVED</code>. The two turns’ traces show where each step ran:</p>
+${code({ title: 'GET /test/conversations/c97cc39c-…/trace (real, steps only)', lang: 'json', src: `
+"turns": [
+  { "user_message": "Please remove my credit card from the wallet",
+    "steps": [
+      {"type": "model_call", "stop_reason": "tool_use", "input_tokens": 1609, "output_tokens": 45},
+      {"type": "tool_call", "name": "list_cards", "input": {}, "result": "1 items"},
+      {"type": "model_call", "stop_reason": "tool_use", "input_tokens": 1824, "output_tokens": 83},
+      {"type": "action_proposed", "name": "remove_card_from_wallet",
+       "input": {"card_id": "10143d23-…"},
+       "summary": "Remove your CREDIT card ending 2008 from the wallet"}
+    ],
+    "cost_usd": 0.000407 },
+  { "user_message": "[Confirmed: Remove your CREDIT card ending 2008 from the wallet]",
+    "steps": [
+      {"type": "tool_call", "name": "remove_card_from_wallet", "confirmed": true, "result": "ok"},
+      {"type": "model_call", "stop_reason": "end_turn", "input_tokens": 2178, "output_tokens": 51}
+    ],
+    "cost_usd": 0.000243 }
+]
+` })}
+<p>In the first request the action only appears as <code>action_proposed</code>. It becomes a real <code>tool_call</code> in the second request, marked <code>"confirmed": true</code>. The whole flow cost $0.00065.</p>
+<p>And Cancel, for a different test customer who asked to report a card lost:</p>
+${code({ title: 'POST /v1/chat/confirm {"confirm": false} (real response)', lang: 'json', src: `
+{
+  "conversation_id": "eb94e18c-861d-4947-881a-15a4b19e52fe",
+  "reply": "Understood, I haven't reported your CREDIT card ending 2608 as lost, so it remains active. If you change your mind, just ask and I can start the report again.",
+  "trace_id": "8d495ab1-fe90-4207-8633-6881d0ad2873",
+  "pending_action": null
+}
+` })}
+<p>The card service’s database confirmed the card was still <code>ACTIVE</code> afterwards: on Cancel, no bank call is made at all.</p>
 
 ${keyIdea('<p>“Never act without the customer’s yes” is enforced by the graph, not asked of the model. The model can only propose; code checks the proposal, writes the summary from bank data, pauses, and runs the action only on Confirm, at most once.</p>')}
 

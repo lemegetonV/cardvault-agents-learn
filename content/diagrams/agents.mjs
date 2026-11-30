@@ -246,20 +246,21 @@ export function agentGraph() {
 
 /** A checkpoint is saved after every step, keyed by the conversation. */
 export function checkpointsLine() {
-  const W = 880, H = 230;
+  const W = 880, H = 240;
   let b = '';
-  const steps = ['input', 'call_model', 'run_tools', 'paused', 'confirm', 'call_model'];
+  const steps = ['input', 'call_model', 'run_tools', 'call_model', 'run_tools', 'confirm', 'call_model'];
   steps.forEach((s, i) => {
-    const x = 20 + i * 142;
-    b += box(x, 40, 120, 50, s, { kind: s === 'paused' ? 'event' : 'bank', cls: 't-sm' });
-    if (i) b += arrow([[x - 22, 65], [x - 2, 65]]);
-    b += `<circle class="dot-save" cx="${x + 60}" cy="128" r="9"/>`;
-    b += arrow([[x + 60, 90], [x + 60, 115]], 'ln-mock', 'ah-mock');
+    const x = 20 + i * 122 + (i >= 5 ? 6 : 0);
+    b += box(x, 48, 104, 46, s, { kind: s === 'confirm' ? 'event' : 'bank', cls: 't-sm' });
+    if (i && i !== 5) b += arrow([[x - 16, 71], [x - 2, 71]]);
+    b += `<circle class="dot-save" cx="${x + 52}" cy="134" r="8"/>`;
+    b += arrow([[x + 52, 94], [x + 52, 122]], 'ln-mock', 'ah-mock');
   });
-  b += `<rect class="zone" x="20" y="150" width="840" height="56" rx="12"/>`;
-  b += text(440, 176, 'checkpoints table · thread_id = the conversation_id', 't-md');
-  b += text(440, 196, 'each dot: the whole state after that step', 't-sm t-muted');
-  b += text(497, 24, 'request 1 ends here', 't-sm t-muted');
-  b += text(710, 24, 'request 2', 't-sm t-muted');
-  return svg(W, H, 'After every step of the graph, the checkpointer saves the whole state as one checkpoint in Postgres, under the conversation id. When the graph pauses, the last checkpoint is where the next request resumes.', b);
+  b += `<line class="ln-stop" x1="633" y1="36" x2="633" y2="110"/>`;
+  b += text(626, 26, 'request 1 ends: paused', 't-sm', 'end');
+  b += text(642, 26, 'request 2', 't-sm', 'start');
+  b += `<rect class="zone" x="20" y="158" width="840" height="60" rx="12"/>`;
+  b += text(440, 184, 'checkpoints table · thread_id = the conversation_id', 't-md');
+  b += text(440, 204, 'each dot: the whole state after that step', 't-sm t-muted');
+  return svg(W, H, 'Each step of the graph saves a checkpoint of the whole state in Postgres under the conversation id. Request 1 runs the input, the model, the tools, the model and the tools again, then pauses. Request 2 loads the last checkpoint and runs confirm and the model.', b);
 }

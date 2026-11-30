@@ -50,7 +50,7 @@ ${table(['Field', 'What it holds'], [
 ${keyIdea('<p>The API has no memory. Each call is independent, so to continue a conversation you send the whole conversation again, with the model’s last answer added as an <code>assistant</code> message.</p>')}
 
 <h2>The same call inside CardVault</h2>
-<p>CardVault’s assistant makes the same call in <code>llm.py</code>, wrapped in a small <strong>class</strong> so the rest of the code can simply ask “model, reply to this”.</p>
+<p>CardVault’s assistant makes the same call in <code>llm.py</code>, wrapped in a small <strong>class</strong> so the rest of the code can simply ask “model, reply to this”. (A code title ending in “(step 1)” shows the first, hand-written version of the assistant, which modules 1 to 3 teach. Module 4 explains what changed after it.)</p>
 ${code({ title: 'app/services/agent/llm.py (step 1)', src: `
 class ClaudeModel:
     def __init__(self, model: str) -> None:
