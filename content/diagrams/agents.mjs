@@ -264,3 +264,27 @@ export function checkpointsLine() {
   b += text(440, 204, 'each dot: the whole state after that step', 't-sm t-muted');
   return svg(W, H, 'Each step of the graph saves a checkpoint of the whole state in Postgres under the conversation id. Request 1 runs the input, the model, the tools, the model and the tools again, then pauses. Request 2 loads the last checkpoint and runs confirm and the model.', b);
 }
+
+/** Where each guardrail sits on the path of one message. */
+export function guardrailsPath() {
+  const W = 880, H = 290;
+  let b = '';
+  b += box(20, 40, 130, 56, 'Customer', { kind: 'plain', sub: 'types a message' });
+  b += arrow([[150, 68], [196, 68]]);
+  b += box(200, 40, 150, 56, 'Mask card data', { kind: 'bank', sub: 'on the way in' });
+  b += arrow([[350, 68], [396, 68]]);
+  b += box(400, 40, 130, 56, 'Claude', { kind: 'plain', sub: 'thinks' });
+  b += arrow([[530, 68], [576, 68]], 'ln-event', 'ah-event');
+  b += box(580, 40, 280, 56, 'Tools with her token', { kind: 'bank', sub: 'only her data; labelled as data' });
+  b += arrow([[720, 96], [720, 136]], 'ln-event', 'ah-event');
+  b += text(728, 122, 'an action?', 't-sm', 'start');
+  b += box(580, 140, 280, 56, 'Check, then Confirm', { kind: 'event', sub: 'her card? she presses Confirm' });
+  b += arrow([[465, 96], [465, 214]]);
+  b += text(473, 160, 'answer', 't-sm', 'start');
+  b += box(380, 218, 170, 56, 'Mask card data', { kind: 'bank', sub: 'on the way out' });
+  b += arrow([[380, 246], [154, 246]]);
+  b += box(20, 218, 130, 56, 'Customer', { kind: 'plain', sub: 'reads the reply' });
+  b += text(700, 240, 'at most 8 tool calls', 't-sm t-muted', 'middle');
+  b += text(700, 260, 'per message', 't-sm t-muted', 'middle');
+  return svg(W, H, 'A customer message has card numbers masked before Claude or the database sees it. When Claude asks for tools, they run with the customer’s own token and their results are labelled as data. An action is checked and waits for the customer’s Confirm. The reply has card numbers masked again before the customer reads it. A message can make at most 8 tool calls.', b);
+}
