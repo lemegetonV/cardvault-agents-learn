@@ -295,6 +295,7 @@ figcaption strong { color: var(--ink-2); }
 .d .box-plain { fill: var(--paper); stroke: var(--line); stroke-width: 1.5; }
 .d .box-stop { fill: var(--stop-soft); stroke: var(--stop); stroke-width: 1.5; }
 .d .zone { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; }
+.d .dot-save { fill: var(--accent); }
 .d .ln { fill: none; stroke: var(--ink-2); stroke-width: 1.6; }
 .d .ln-accent { fill: none; stroke: var(--accent); stroke-width: 1.8; }
 .d .ln-event { fill: none; stroke: var(--event); stroke-width: 1.8; stroke-dasharray: 6 5; }

@@ -11,7 +11,7 @@ export default {
 ${figure({ svg: swapModel(), caption: 'The loop cannot tell which model it is talking to. One setting decides.' })}
 
 <h2>Which model runs</h2>
-${code({ title: 'app/services/agent/llm.py', src: `
+${code({ title: 'app/services/agent/llm.py (step 1)', src: `
 def model_name() -> str:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return "fake"
@@ -34,7 +34,7 @@ ${lines([
 <p>No API key means the fake model. With a key, <code>ANTHROPIC_MODEL</code> picks the real model, and setting it to <code>fake</code> forces the fake even when a key is present. So the CI pipeline and a fresh laptop run the fake, with no key and no cost.</p>
 
 <h2>The fake itself</h2>
-${code({ title: 'app/services/agent/llm.py', src: `
+${code({ title: 'app/services/agent/llm.py (step 1)', src: `
     async def reply(self, system: str, messages: list[dict], tools: list[dict]) -> ModelReply:
         queue = self.queues[self.customer_id]
         scripted = queue.popleft() if queue else {"text": "This is the fake model's answer."}

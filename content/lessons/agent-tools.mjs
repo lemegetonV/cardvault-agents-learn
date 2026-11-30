@@ -13,7 +13,7 @@ ${table(['Half', 'Read by', 'Lives in tools.py as'], [
 ])}
 
 <h2>A definition</h2>
-${code({ title: 'app/services/agent/tools.py', src: `
+${code({ title: 'app/services/agent/tools.py (step 1)', src: `
     {
         "name": "list_wallet_transactions",
         "description": (
@@ -51,7 +51,7 @@ ${pyNote('<p>This whole definition is one Python <strong>dictionary</strong> (cu
 <p>Notice what is missing: there is no <code>customer_id</code> input. That is deliberate, and it is the most important design decision in this file.</p>
 
 <h2>The function</h2>
-${code({ title: 'app/services/agent/tools.py', src: `
+${code({ title: 'app/services/agent/tools.py (step 1)', src: `
 async def call_bank(base_url: str, path: str, token: str, params: dict | None = None) -> dict:
     """GET a bank customer API as the customer. Errors come back as data for the model."""
     async with http_client.client(base_url) as client:
@@ -136,7 +136,7 @@ ${code({ title: 'GET /v1/cards?limit=100 (as alice, real response, one of 4 card
 
 <h2>When something goes wrong</h2>
 <p>Look at the error branch of <code>call_bank</code> again. A failed bank call does not raise an exception; it returns a small dictionary such as <code>{"error": "CARD_NOT_FOUND", "status": 404}</code>. The same happens for a tool name that does not exist, or input the function does not accept:</p>
-${code({ title: 'app/services/agent/tools.py', src: `
+${code({ title: 'app/services/agent/tools.py (step 1)', src: `
 async def run_tool(name: str, tool_input: dict, token: str) -> dict:
     """Run the tool the model asked for. An unknown tool or bad input is an error result,
     not an exception, so the model can read it and recover."""

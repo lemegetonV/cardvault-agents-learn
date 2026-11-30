@@ -9,7 +9,7 @@ export default {
 <h2>The loop as a picture</h2>
 ${figure({ svg: agentLoop(), caption: 'One turn. The gold question is asked after every model call; the red exit is the safety limit.' })}
 <p>The file’s own opening comment says the same thing in three lines:</p>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
 """The agent loop: how one customer message becomes one reply.
 
 1. Send the conversation so far, plus the tool definitions, to the model.
@@ -19,7 +19,7 @@ ${code({ title: 'app/services/agent/agent.py', src: `
 
 <h2>What a turn produces</h2>
 <p>Before the loop, the file defines what it returns. A <strong>dataclass</strong> is a Python class that mostly holds data: you list the fields with their types, and Python writes the constructor for you.</p>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
 @dataclass
 class Turn:
     """The result of one turn: the reply, the new messages to store, and the trace."""
@@ -45,7 +45,7 @@ ${lines([
 <p><code>field(default_factory=list)</code> gives each <code>Turn</code> its own new empty list. (Writing <code>= []</code> would make every turn share one list, a classic Python trap.)</p>
 
 <h2>Call the model</h2>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
     turn = Turn()
     turn.new_messages.append({"role": "user", "content": [{"type": "text", "text": user_message}]})
     tool_calls = 0
@@ -75,7 +75,7 @@ ${lines([
 <p>Straight after, the call is written to the trace (stop reason, tokens, time) and the model’s answer is added to the conversation as an <code>assistant</code> message.</p>
 
 <h2>Three ways to finish</h2>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
         if response.stop_reason == "refusal":
             turn.reply = REFUSAL_REPLY
             return turn
@@ -99,7 +99,7 @@ ${lines([
 <p>The loop checks for <code>tool_use</code> blocks instead of trusting <code>stop_reason</code> alone. What matters is what the model actually asked for.</p>
 
 <h2>Run the tools</h2>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
         results = []
         for call in tool_uses:
             tool_calls += 1
@@ -118,7 +118,7 @@ ${lines([
 <p>The model may ask for several tools at once, so each one is run in turn. Each gets the customer’s <code>token</code>, passed down from api.py. After the run, the call is added to the trace with its name, input and a short summary of the result, such as <code>"1 items"</code>. Then every result is sent back in one <code>user</code> message, each <code>tool_result</code> tagged with the <code>tool_use_id</code> it answers, so the model can match answers to questions.</p>
 
 <h2>The safety limit</h2>
-${code({ title: 'app/services/agent/agent.py', src: `
+${code({ title: 'app/services/agent/agent.py (step 1)', src: `
         if tool_calls > MAX_TOOL_CALLS:
             # Stop here. The stored conversation still ends with an assistant message, so
             # the next turn can carry on normally.
