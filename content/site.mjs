@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '258c032',
+  cardvaultCommit: '22054af',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
