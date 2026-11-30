@@ -8,6 +8,7 @@ A learning site that takes the owner from QA/SDET towards **agent development an
 - The learner is a beginner in Python. Explain the language in place, where a construct first appears.
 - Build and teach in the same order as the agentic layer plan (9 steps in the cardvault repo). Lessons for a step are written only after that step has landed.
 - Teach the hand-written version first, then the framework (LangGraph, Langfuse, DeepEval, Promptfoo).
+- The owner asked (2026-11-30) for more Python explained line by line (`lines()` under a code block, `pyNote()` for a language idea), real CardVault API requests and responses where the agent uses them, and a module on the service layer (FastAPI, Postgres, async) because agent interviews expect it.
 - The pilot is modules 1 and 2. Get the owner's review before writing the rest.
 
 ## How a lesson is written

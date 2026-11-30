@@ -124,3 +124,74 @@ export function swapModel() {
   b += box(580, 142, 260, 64, 'FakeModel', { kind: 'mock', sub: 'queued answers · free · same every time' });
   return svg(W, H, 'The agent loop calls reply on whatever model it is given. ClaudeModel calls the real API; FakeModel returns answers a test queued in advance. The loop’s code is the same for both.', b);
 }
+
+/** What FastAPI does with one request before and after your function runs. */
+export function fastapiRequest() {
+  const W = 880, H = 320;
+  let b = '';
+  b += box(20, 120, 130, 70, 'Request', { kind: 'plain', sub: 'POST /v1/chat' });
+  b += arrow([[150, 155], [196, 155]]);
+  b += box(200, 120, 130, 70, 'Route', { kind: 'bank', sub: '@router.post' });
+  b += arrow([[330, 155], [376, 155]]);
+  b += box(380, 40, 170, 64, 'Depends(...)', { kind: 'bank', sub: 'who is the customer?' });
+  b += box(380, 206, 170, 64, 'ChatRequest', { kind: 'bank', sub: 'is the JSON valid?' });
+  b += arrow([[465, 104], [465, 202]], 'ln-mock', 'ah-mock', { start: true });
+  b += text(474, 160, 'both checked', 't-sm', 'start');
+  b += arrow([[550, 72], [606, 72]], 'ln-stop', 'ah');
+  b += box(610, 50, 110, 44, '401', { kind: 'stop', cls: 't-md' });
+  b += arrow([[550, 238], [606, 238]], 'ln-stop', 'ah');
+  b += box(610, 216, 110, 44, '422', { kind: 'stop', cls: 't-md' });
+  b += text(665, 116, 'no or bad token', 't-sm');
+  b += text(665, 284, 'bad body', 't-sm');
+  b += arrow([[465, 270], [465, 300], [800, 300], [800, 194]]);
+  b += text(630, 316, 'all good: call chat(body, request, customer)', 't-sm');
+  b += box(740, 120, 120, 70, 'chat()', { kind: 'bank', sub: 'your code' });
+  b += arrow([[800, 120], [800, 30], [100, 30], [100, 116]], 'ln-mock', 'ah-mock');
+  b += text(450, 22, 'ChatReply → JSON response', 't-sm');
+  return svg(W, H, 'FastAPI matches the request to a route, works out the customer with Depends and checks the JSON body against ChatRequest. A missing token gives 401, a bad body gives 422. Only when both pass does it call your chat function, and it turns the ChatReply it returns into a JSON response.', b);
+}
+
+/** The agent database's three tables and how they link. */
+export function agentTables() {
+  const W = 880, H = 330;
+  let b = '';
+  const table = (x, y, w, name, cols, kind) => {
+    let s = box(x, y, w, 40 + cols.length * 24, '', { kind });
+    s += text(x + 14, y + 26, name, 't-lg', 'start');
+    cols.forEach((c, i) => { s += text(x + 14, y + 54 + i * 24, c, 't-mono', 'start'); });
+    return s;
+  };
+  b += table(20, 96, 240, 'conversations', ['conversation_id  (key)', 'customer_id', 'created_at'], 'bank');
+  b += table(330, 10, 250, 'messages', ['message_id  (key)', 'conversation_id  →', 'role', 'content  (JSONB)', 'created_at'], 'bank');
+  b += table(330, 186, 250, 'turns', ['trace_id  (key)', 'conversation_id  →', 'user_message, reply', 'trace  (JSONB)'], 'bank');
+  b += arrow([[326, 82], [264, 126]]);
+  b += arrow([[326, 240], [264, 170]]);
+  b += box(640, 56, 220, 220, '', { kind: 'plain' });
+  b += text(750, 90, 'One chat has', 't-md');
+  b += text(750, 112, 'many rows in each', 't-md');
+  b += text(750, 152, 'messages: what the model', 't-sm');
+  b += text(750, 172, 'sees, in order', 't-sm');
+  b += text(750, 208, 'turns: one per customer', 't-sm');
+  b += text(750, 228, 'message, with its trace', 't-sm');
+  return svg(W, H, 'The agent database has three tables. conversations has one row per chat and its owner. messages and turns each point back to a conversation with conversation_id: messages holds what the model sees, turns holds one row per customer message with its trace.', b);
+}
+
+/** Why the service is async: two customers' requests sharing one process. */
+export function asyncTimeline() {
+  const W = 880, H = 300;
+  let b = '';
+  const bar = (x, y, w, label, kind) => box(x, y, w, 34, label, { kind, cls: 't-sm', rx: 6 });
+  b += text(20, 30, 'Without async: one request at a time', 't-md', 'start');
+  b += text(20, 70, 'alice', 't-sm', 'start');
+  b += bar(80, 50, 40, 'run', 'bank') + bar(120, 50, 230, 'waiting for Claude', 'plain') + bar(350, 50, 40, 'run', 'bank');
+  b += text(20, 112, 'bob', 't-sm', 'start');
+  b += bar(390, 92, 40, 'run', 'bank') + bar(430, 92, 230, 'waiting for Claude', 'plain') + bar(660, 92, 40, 'run', 'bank');
+  b += text(720, 114, 'bob waits for alice', 't-sm t-muted', 'start');
+  b += text(20, 180, 'With async: await lets the other request run', 't-md', 'start');
+  b += text(20, 220, 'alice', 't-sm', 'start');
+  b += bar(80, 200, 40, 'run', 'bank') + bar(120, 200, 230, 'await Claude', 'event') + bar(350, 200, 40, 'run', 'bank');
+  b += text(20, 262, 'bob', 't-sm', 'start');
+  b += bar(120, 242, 40, 'run', 'bank') + bar(160, 242, 230, 'await Claude', 'event') + bar(390, 242, 40, 'run', 'bank');
+  b += text(450, 264, 'both done in about half the time', 't-sm t-muted', 'start');
+  return svg(W, H, 'Without async, the process sits idle while alice waits for Claude, and bob starts only when she is done. With async, alice\'s request pauses at await, bob\'s request runs meanwhile, and both waits overlap.', b);
+}
