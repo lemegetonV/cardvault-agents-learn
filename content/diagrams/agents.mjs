@@ -288,3 +288,37 @@ export function guardrailsPath() {
   b += text(700, 260, 'per message', 't-sm t-muted', 'middle');
   return svg(W, H, 'A customer message has card numbers masked before Claude or the database sees it. When Claude asks for tools, they run with the customer’s own token and their results are labelled as data. An action is checked and waits for the customer’s Confirm. The reply has card numbers masked again before the customer reads it. A message can make at most 8 tool calls.', b);
 }
+
+/** RAG as a tool: the model searches the help articles, then answers from what came back. */
+export function ragFlow() {
+  const W = 880, H = 300;
+  let b = '';
+  b += box(20, 40, 170, 60, 'Customer', { kind: 'plain', sub: '“prepaid card OK?”' });
+  b += arrow([[190, 70], [236, 70]]);
+  b += box(240, 40, 160, 60, 'Claude', { kind: 'plain', sub: 'Think: rules?' });
+  b += arrow([[400, 60], [466, 60]], 'ln-event', 'ah-event');
+  b += text(433, 48, 'search', 't-sm');
+  b += box(470, 30, 200, 60, 'search_help_articles', { kind: 'bank', sub: 'Act: embed query', cls: 't-md' });
+  b += arrow([[670, 60], [716, 60]]);
+  b += box(720, 30, 140, 60, 'help_chunks', { kind: 'bank', sub: 'nearest 3' });
+  b += arrow([[790, 90], [790, 150], [380, 150], [380, 104]], 'ln-mock', 'ah-mock');
+  b += text(585, 142, 'Observe: 3 sections + scores', 't-sm');
+  b += arrow([[300, 100], [300, 196]]);
+  b += box(180, 200, 520, 70, 'Answer from the sections', { kind: 'plain', sub: '“No, only credit and debit…”  Source: Prepaid cards and the wallet' });
+  return svg(W, H, 'The customer asks a rules question. Claude decides to search and calls search_help_articles. CardVault embeds the query and asks Postgres for the 3 nearest help-article sections, which go back to Claude with their scores. Claude answers from those sections and names its source.', b);
+}
+
+/** Embeddings place texts with similar meaning near each other. A 2-D sketch of 384 numbers. */
+export function meaningMap() {
+  const W = 640, H = 300;
+  let b = '';
+  b += box(10, 10, 620, 280, '', { kind: 'plain', rx: 14 });
+  const dot = (x, y, label, cls = '') => `<circle cx="${x}" cy="${y}" r="7" class="dot ${cls}"/>` + text(x + 14, y + 5, label, 't-sm', 'start');
+  b += dot(40, 70, 'Prepaid cards: not in the wallet');
+  b += dot(70, 110, '“Can a top-up card go in my wallet?”', 'dot-event');
+  b += dot(330, 60, 'Report a lost card');
+  b += dot(230, 200, 'A session lasts 15 minutes');
+  b += dot(260, 240, '“Why was I logged out?”', 'dot-event');
+  b += text(320, 280, 'close together = similar meaning', 't-sm t-muted');
+  return svg(W, H, 'A sketch of embeddings drawn in two dimensions instead of 384. Each text becomes a point. The question about a top-up card lands next to the article about prepaid cards even though they share almost no words, and the question about being logged out lands next to the article about sessions.', b);
+}

@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '7f72413',
+  cardvaultCommit: '78d0ed8',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -80,10 +80,10 @@ export const tracks = [
         title: 'RAG: answering from documents',
         blurb: 'Help articles, embeddings, search in Postgres, and answers that cite their source.',
         lessons: [
-          ['rag-what-and-why', 'What RAG is and when you need it', false],
-          ['rag-embeddings', 'Embeddings and pgvector', false],
-          ['rag-chunks-and-search', 'Chunking and search', false],
-          ['rag-citations', 'Answers with citations', false],
+          ['rag-what-and-why', 'What RAG is and when you need it', true],
+          ['rag-embeddings', 'Embeddings and pgvector', true],
+          ['rag-chunks-and-search', 'Chunking and search', true],
+          ['rag-citations', 'Answers with citations', true],
         ],
       },
       {
