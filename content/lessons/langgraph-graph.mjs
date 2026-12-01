@@ -126,14 +126,16 @@ ${code({ title: 'app/services/agent/graph.py', src: `
             "pending": None,
         }
 ...
-    await graph.ainvoke(start, config, context=context)
+    run_config = {**config, "callbacks": callbacks or [], "metadata": metadata or {}}
+    await graph.ainvoke(start, run_config, context=context)
 
     snapshot = await graph.aget_state(config)
 ` })}
 ${lines([
   ['config_for(conversation_id)', '<p>Returns <code>{"configurable": {"thread_id": "&lt;conversation id&gt;"}}</code>. The <strong>thread id</strong> is how the checkpointer finds this conversation’s saved state.</p>'],
   ['start = {"messages": [HumanMessage(message)], "tool_calls": 0, …}', '<p>The input for a new turn: the customer’s message is <em>added</em> to the saved conversation, and the per-turn fields start again from zero.</p>'],
-  ['await graph.ainvoke(start, config, context=context)', '<p>Runs the graph until it reaches <code>END</code> or pauses. The context (model and token) goes in here, for this request only.</p>'],
+  ['run_config = {**config, "callbacks": …, "metadata": …}', '<p>A copy of <code>config</code> with two more keys, used for tracing: <code>**config</code> unpacks the old dictionary into the new one. They are explained in <a href="/learn/obs-langfuse/">Langfuse</a>; without tracing keys both are empty.</p>'],
+  ['await graph.ainvoke(start, run_config, context=context)', '<p>Runs the graph until it reaches <code>END</code> or pauses. The context (model and token) goes in here, for this request only.</p>'],
   ['await graph.aget_state(config)', '<p>Reads the saved state afterwards: the newest assistant message becomes the reply, and if the graph is paused, <code>pending</code> becomes the <code>pending_action</code> in the response.</p>'],
 ])}
 ${keyIdea('<p>A LangGraph agent is a state, nodes that change it, and routing functions that read it. The model decides <em>what</em> it wants; the routing functions, written in plain code, decide <em>what happens next</em>.</p>')}

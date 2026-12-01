@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '78d0ed8',
+  cardvaultCommit: '38bf6d1',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -90,8 +90,8 @@ export const tracks = [
         title: 'Observability',
         blurb: 'Seeing every model call and tool call, with its cost and time, in Langfuse.',
         lessons: [
-          ['obs-traces', 'Traces: what the agent did', false],
-          ['obs-langfuse', 'Langfuse', false],
+          ['obs-traces', 'Traces: what the agent did', true],
+          ['obs-langfuse', 'Langfuse', true],
         ],
       },
       {

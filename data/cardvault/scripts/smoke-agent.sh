@@ -34,6 +34,13 @@ expect_eq "$(json turns.0.steps.1.name)/$(json turns.0.steps.1.result)" "list_ca
   "list_cards ran with alice's token and saw her 4 cards"
 expect_eq "$(json turns.0.steps.3.input.status)" "DECLINED" "tool input is recorded"
 expect_eq "$(json turns.0.model)" "fake" "the trace names the model"
+python3 -c '
+import json, sys
+t = json.load(sys.stdin)["turns"][0]
+# null when Langfuse is off (no keys); otherwise the same id as ours, in Langfuse format
+sys.exit(t.get("langfuse_trace_id", "missing") not in (None, t["trace_id"].replace("-", "")))' <<<"$BODY" \
+  || fail "the Langfuse trace id is empty, or the same as the turn's trace id"
+pass "the Langfuse trace id is empty, or the same as the turn's trace id"
 
 req POST "$AGENT/v1/chat" "{\"conversation_id\":\"$CONVERSATION\",\"message\":\"and now?\"}" \
   -H "Authorization: Bearer $ALICE_TOKEN"
@@ -150,5 +157,20 @@ test_req POST "$AGENT/test/fake-model" "{\"customer_id\":\"$DAVE_ID\",\"replies\
   {\"text\":\"Yes, any card works. Source: Wallet rules for every card\"}]}"
 req POST "$AGENT/v1/chat" '{"message":"Can I add my prepaid card?"}' -H "Authorization: Bearer $DAVE"
 expect_eq "$(json sources)" "[]" "a title the search did not return is never shown as a source"
+
+req GET "$AGENT/v1/help/articles"; expect_status 200 "the Help centre list (no sign-in needed)"
+python3 -c '
+import json, os, sys
+topics = json.load(sys.stdin)["topics"]
+ids = [a["article_id"] for t in topics for a in t["articles"]]
+files = sorted(f[:-3] for f in os.listdir(sys.argv[1]) if f.endswith(".md"))
+sys.exit(not (len(topics) == 4 and sorted(ids) == files and len(set(ids)) == len(ids)))
+' "$ROOT/app/services/agent/help" <<<"$BODY" || fail "every help article is in exactly one topic"
+pass "every help article is in exactly one topic"
+req GET "$AGENT/v1/help/articles/prepaid-cards"; expect_status 200 "one help article"
+expect_eq "$(json title)/$(json sections.0.heading)" "Prepaid cards and the wallet/Can I add a prepaid card?" \
+  "the article's title and first section"
+req GET "$AGENT/v1/help/articles/no-such-article"
+expect_eq "$STATUS/$(json error_code)" "404/HELP_ARTICLE_NOT_FOUND" "an unknown article is 404"
 
 test_req POST "$AGENT/test/reset"; expect_status 200 "agent reset clears the queued replies"

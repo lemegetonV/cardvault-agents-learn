@@ -322,3 +322,51 @@ export function meaningMap() {
   b += text(320, 280, 'close together = similar meaning', 't-sm t-muted');
   return svg(W, H, 'A sketch of embeddings drawn in two dimensions instead of 384. Each text becomes a point. The question about a top-up card lands next to the article about prepaid cards even though they share almost no words, and the question about being logged out lands next to the article about sessions.', b);
 }
+
+/** One turn as spans on a timeline: each step under the step that called it. Times from toy_tracer.py. */
+export function spanWaterfall() {
+  const W = 880, H = 290;
+  const x0 = 280, scale = 0.6; // 1 ms = 0.6 px
+  let b = '';
+  b += text(x0, 30, '0 ms', 't-sm t-muted', 'start');
+  b += text(x0 + 700 * scale, 30, '700 ms', 't-sm t-muted', 'end');
+  b += `<line class="ln-mock" x1="${x0}" y1="38" x2="${x0 + 700 * scale}" y2="38"/>`;
+  const rows = [
+    ['chat_turn', 0, 0, 701, 'bank', 'the whole turn'],
+    ['call_model', 1, 0, 300, 'plain', 'Think'],
+    ['list_wallet_transactions', 1, 300, 400, 'event', 'Act'],
+    ['call_model', 1, 400, 700, 'plain', 'Observe, answer'],
+  ];
+  rows.forEach(([name, depth, from, to, kind, note], i) => {
+    const y = 56 + i * 52;
+    b += text(20 + depth * 24, y + 22, name, 't-mono', 'start');
+    b += box(x0 + from * scale, y, Math.max((to - from) * scale, 60), 34, `${to - from} ms`, { kind, cls: 't-sm', rx: 6 });
+    b += text(x0 + to * scale + 8 + (to - from < 80 ? 60 - (to - from) * scale : 0), y + 22, note, 't-sm t-muted', 'start');
+  });
+  b += text(440, 280, 'indented = called by the step above · each bar = one span', 't-sm t-muted');
+  return svg(W, H, 'The toy turn drawn as spans on a timeline. chat_turn lasts 701 milliseconds. Inside it, call_model takes 300 milliseconds, then list_wallet_transactions 100, then call_model again 300. The three are children of chat_turn because chat_turn called them.', b);
+}
+
+/** How a turn reaches Langfuse: callbacks during the run, sent in the background, same id as our own trace. */
+export function langfuseFlow() {
+  const W = 880, H = 310;
+  let b = '';
+  b += box(20, 40, 130, 60, 'Customer', { kind: 'plain', sub: 'sends a message' });
+  b += arrow([[150, 70], [196, 70]]);
+  b += box(200, 40, 170, 60, 'api.py', { kind: 'bank', sub: 'trace_id = uuid4()' });
+  b += arrow([[370, 70], [416, 70]]);
+  b += box(420, 40, 170, 60, 'LangGraph run', { kind: 'bank', sub: 'nodes, model, tools' });
+  b += arrow([[590, 70], [636, 70]], 'ln-event', 'ah-event');
+  b += text(613, 58, 'events', 't-sm');
+  b += box(640, 40, 220, 60, 'CallbackHandler', { kind: 'bank', sub: 'mask card data' });
+  b += arrow([[750, 100], [750, 146]]);
+  b += box(640, 150, 220, 56, 'Send in background', { kind: 'bank', sub: 'batches, after the reply' });
+  b += arrow([[750, 206], [750, 236]], 'ln-mock', 'ah-mock');
+  b += box(640, 240, 220, 56, 'Langfuse Cloud', { kind: 'mock', sub: 'id: trace_id as 32 hex' });
+  b += arrow([[285, 100], [285, 236]]);
+  b += text(293, 170, 'after the run', 't-sm', 'start');
+  b += box(200, 240, 170, 56, 'turns table', { kind: 'bank', sub: 'our own trace' });
+  b += `<line class="ln-mock" x1="370" y1="268" x2="640" y2="268" stroke-dasharray="5 5"/>`;
+  b += text(505, 258, 'same id: find one from the other', 't-sm');
+  return svg(W, H, 'api.py makes a trace id, then runs the LangGraph graph. While it runs, LangGraph sends events to Langfuse’s CallbackHandler, which masks card data. The spans are sent to Langfuse Cloud in the background, in batches, after the reply. api.py also saves its own trace in the turns table. Both use the same trace id.', b);
+}
