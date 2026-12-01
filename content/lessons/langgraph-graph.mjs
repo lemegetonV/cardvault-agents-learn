@@ -77,7 +77,7 @@ def after_model(state: State) -> str:
 
 
 def after_tools(state: State) -> str:
-    if state["tool_calls"] > MAX_TOOL_CALLS:
+    if state["tool_calls"] > tool_limit():
         return END
     if state["pending"] is not None:
         return "confirm"
@@ -87,7 +87,7 @@ ${lines([
   ['state["messages"][-1]', '<p>Index <code>-1</code> means “the last item”. Here, the message the model just wrote.</p>'],
   ['return END', '<p><code>END</code> is LangGraph’s name for “stop the graph”. The turn is over.</p>'],
   ['return "run_tools"', '<p>Otherwise the name of the next node, as a string.</p>'],
-  ['after_tools …', '<p>Three ways on after the tools: stop at the limit, go to <code>confirm</code> if an action is waiting, or ask the model again.</p>'],
+  ['after_tools …', '<p>Three ways on after the tools: stop at the limit (<code>tool_limit()</code> returns <code>MAX_TOOL_CALLS</code>, which is 8), go to <code>confirm</code> if an action is waiting, or ask the model again.</p>'],
 ])}
 <p>These routing functions are the <code>if</code> statements of the step 1 loop, pulled out into small pure functions: they only read the state and return a name. That makes the agent’s decisions easy to test without running the model.</p>
 

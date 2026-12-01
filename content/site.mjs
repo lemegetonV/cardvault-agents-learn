@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '167a8d4',
+  cardvaultCommit: '7f72413',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -70,10 +70,10 @@ export const tracks = [
         title: 'Safety and guardrails',
         blurb: 'What can go wrong with an agent that holds a customer’s login, and how code stops it.',
         lessons: [
-          ['safety-threats', 'What can go wrong', false],
-          ['safety-authorization', 'Whose data the agent can touch', false],
-          ['safety-prompt-injection', 'Prompt injection', false],
-          ['safety-pii-and-limits', 'Masking card numbers, and limits', false],
+          ['safety-threats', 'What can go wrong', true],
+          ['safety-authorization', 'Whose data the agent can touch', true],
+          ['safety-prompt-injection', 'Prompt injection', true],
+          ['safety-pii-and-limits', 'Masking card numbers, and limits', true],
         ],
       },
       {
