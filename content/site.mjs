@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '9a4eceb',
+  cardvaultCommit: '88377aa',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -111,8 +111,8 @@ export const tracks = [
         title: 'Red-teaming',
         blurb: 'Attacking your own agent on purpose, with Promptfoo.',
         lessons: [
-          ['redteam-what', 'What red-teaming is', false],
-          ['redteam-promptfoo', 'Red-teaming with Promptfoo', false],
+          ['redteam-what', 'What red-teaming is', true],
+          ['redteam-promptfoo', 'Red-teaming with Promptfoo', true],
         ],
       },
       {
