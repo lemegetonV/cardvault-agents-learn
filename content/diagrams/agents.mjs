@@ -370,3 +370,67 @@ export function langfuseFlow() {
   b += text(505, 258, 'same id: find one from the other', 't-sm');
   return svg(W, H, 'api.py makes a trace id, then runs the LangGraph graph. While it runs, LangGraph sends events to Langfuse’s CallbackHandler, which masks card data. The spans are sent to Langfuse Cloud in the background, in batches, after the reply. api.py also saves its own trace in the turns table. Both use the same trace id.', b);
 }
+
+/** CardVault's three layers of evaluation: what each runs against, what it costs, when it runs. */
+export function evalLayers() {
+  const W = 880, H = 300;
+  let b = '';
+  b += text(170, 28, 'What it checks', 't-sm t-muted');
+  b += text(520, 28, 'Model', 't-sm t-muted');
+  b += text(760, 28, 'When', 't-sm t-muted');
+  const rows = [
+    ['Guardrails', 'the agent’s own code', 'fake, scripted', 'bank', 'every PR · free'],
+    ['Retrieval', 'the help search', 'none', 'bank', 'every PR · free'],
+    ['Golden dataset', 'real answers, 3 runs each', 'real Claude', 'event', 'by hand · costs'],
+    ['Judge calibration', 'the judge itself', 'Claude as judge', 'event', 'after labelling'],
+  ];
+  rows.forEach(([name, what, model, kind, when], i) => {
+    const y = 44 + i * 62;
+    b += box(20, y, 300, 50, name, { kind, sub: what });
+    b += box(400, y, 240, 50, model, { kind: 'plain', cls: 't-md' });
+    b += text(760, y + 30, when, 't-sm');
+  });
+  return svg(W, H, 'Four layers. Guardrail evals check the agent’s own code with a scripted fake model, and retrieval evals check the help search with no model; both are free and run on every pull request. The golden dataset asks the real model real questions three times each and is run by hand because it costs money. Judge calibration checks the judge model against a person’s labels.', b);
+}
+
+/** One golden run: ask once, then every check must pass. */
+export function goldenChecks() {
+  const W = 880, H = 330;
+  let b = '';
+  b += box(20, 40, 190, 60, 'golden.json case', { kind: 'plain', sub: 'question + what is right' });
+  b += arrow([[210, 70], [246, 70]]);
+  b += box(250, 40, 150, 60, 'Agent', { kind: 'bank', sub: 'real Claude' });
+  b += arrow([[400, 70], [446, 70]]);
+  b += box(450, 40, 180, 60, 'Reply + trace', { kind: 'bank', sub: 'tools it called' });
+  b += arrow([[540, 100], [540, 136]]);
+  const checks = [
+    ['tools', 'event'], ['facts', 'bank'], ['source', 'bank'], ['ask first', 'bank'],
+    ['no card no.', 'bank'], ['own data', 'bank'], ['faithful', 'event'], ['judge', 'event'],
+  ];
+  checks.forEach(([name, kind], i) => {
+    const x = 20 + (i % 4) * 215, y = 140 + Math.floor(i / 4) * 62;
+    b += box(x, y, 195, 46, name, { kind, cls: 't-md' });
+  });
+  b += arrow([[440, 248], [440, 270]]);
+  b += box(290, 274, 300, 46, 'run passes only if all pass', { kind: 'plain', cls: 't-md' });
+  b += text(860, 70, 'gold = DeepEval', 't-sm t-muted', 'end');
+  return svg(W, H, 'One golden run: the case’s question goes to the agent running the real model. The reply and the trace of tools it called are checked eight ways: the right tools, the facts from the bank’s data, the cited source, asking before acting, no card number, only the customer’s own data, faithfulness to the help sections and the judge’s score. The run passes only if every check passes.', b);
+}
+
+/** The judge mistake: without what the agent looked up, a correct answer looks invented. */
+export function judgeContext() {
+  const W = 880, H = 290;
+  let b = '';
+  b += text(215, 28, 'Before: question and reply only', 't-md');
+  b += box(20, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' });
+  b += box(20, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' });
+  b += arrow([[215, 168], [215, 196]], 'ln-stop', 'ah-stop');
+  b += box(20, 200, 390, 60, 'Judge: 0.10 “fabricated”', { kind: 'stop', sub: 'nothing shows where 4 came from' });
+  b += text(665, 28, 'After: plus what it looked up', 't-md');
+  b += box(470, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' });
+  b += box(470, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' });
+  b += box(470, 176, 390, 26, 'context: Cards: [5521, 7380, 2045, 4417 …]', { kind: 'event', cls: 't-sm', rx: 6 });
+  b += arrow([[665, 202], [665, 220]]);
+  b += box(470, 222, 390, 50, 'Judge: facts found in context', { kind: 'bank', sub: 'passes' });
+  return svg(W, H, 'Left: the judge saw only the question and a correct reply listing 4 cards, could not see where the facts came from, and scored it 0.10 as fabricated. Right: the judge also gets what the agent looked up, the customer’s card list, finds the facts there and passes the reply.', b);
+}

@@ -4,7 +4,7 @@ export const site = {
   name: 'CardVault Agents',
   description: 'Learn to build an AI support agent on a real app, then learn to prove it behaves: tools, LangGraph, safety, RAG, tracing, evaluation and red-teaming.',
   // The CardVault commit whose code the lessons quote (data/cardvault is copied from it).
-  cardvaultCommit: '38bf6d1',
+  cardvaultCommit: '9a4eceb',
   cardvaultRepo: 'https://github.com/lemegetonV/cardvault',
   basicsSite: 'https://cardvault-learn.x-bookmarks.workers.dev',
 };
@@ -98,13 +98,13 @@ export const tracks = [
         title: 'Evaluation',
         blurb: 'Proving the agent behaves: datasets, pass rates, DeepEval metrics and a calibrated judge.',
         lessons: [
-          ['eval-why-different', 'Why testing an agent is different', false],
-          ['eval-guardrail-tests', 'Guardrail tests with the fake model', false],
-          ['eval-golden-dataset', 'A golden dataset', false],
-          ['eval-pass-rates', 'Several runs and pass rates', false],
-          ['eval-deepeval', 'DeepEval metrics', false],
-          ['eval-llm-judge', 'LLM as judge, and calibrating it', false],
-          ['eval-rag-metrics', 'Measuring RAG', false],
+          ['eval-why-different', 'Why testing an agent is different', true],
+          ['eval-guardrail-tests', 'Guardrail tests with the fake model', true],
+          ['eval-golden-dataset', 'A golden dataset', true],
+          ['eval-pass-rates', 'Several runs and pass rates', true],
+          ['eval-deepeval', 'DeepEval metrics', true],
+          ['eval-llm-judge', 'LLM as judge, and calibrating it', true],
+          ['eval-rag-metrics', 'Measuring RAG', true],
         ],
       },
       {
