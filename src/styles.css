@@ -309,6 +309,7 @@ figcaption strong { color: var(--ink-2); }
 .d .ah-accent { fill: var(--accent); }
 .d .ah-event { fill: var(--event); }
 .d .ah-mock { fill: var(--mock); }
+.d .ah-stop { fill: var(--stop); }
 .d .bar-bg { fill: var(--line-soft); }
 .d .bar-avail { fill: var(--accent); }
 .d .bar-hold { fill: var(--event); }
