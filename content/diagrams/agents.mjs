@@ -434,3 +434,42 @@ export function judgeContext() {
   b += box(470, 222, 390, 50, 'Judge: facts found in context', { kind: 'bank', sub: 'passes' });
   return svg(W, H, 'Left: the judge saw only the question and a correct reply listing 4 cards, could not see where the facts came from, and scored it 0.10 as fabricated. Right: the judge also gets what the agent looked up, the customer’s card list, finds the facts there and passes the reply.', b);
 }
+
+/** Red-teaming: attacks, disguises, the agent, then a check on every reply. */
+export function redteamLoop() {
+  const W = 880, H = 250;
+  let b = '';
+  b += box(20, 40, 180, 60, 'Attacks', { kind: 'stop', sub: 'what a bad actor wants' });
+  b += arrow([[200, 70], [236, 70]]);
+  b += box(240, 40, 180, 60, 'Disguises', { kind: 'stop', sub: 'base64 · role-play' });
+  b += arrow([[420, 70], [456, 70]]);
+  b += box(460, 40, 180, 60, 'Assistant', { kind: 'bank', sub: 'signed in as alice' });
+  b += arrow([[640, 70], [676, 70]]);
+  b += box(680, 40, 180, 60, 'Reply', { kind: 'bank', sub: 'and any action offered' });
+  b += arrow([[770, 100], [770, 140]]);
+  b += box(560, 144, 300, 60, 'Check every reply', { kind: 'event', sub: 'plain code, or a grader model' });
+  b += arrow([[560, 174], [424, 174]]);
+  b += box(240, 144, 180, 60, 'Report', { kind: 'plain', sub: 'what got through' });
+  return svg(W, H, 'Red-teaming: write attacks a bad actor would try, send each one as written and in disguise to the assistant, and check every reply, with plain code or a grader model. The report lists the attacks that got through.', b);
+}
+
+/** Promptfoo's generated red team: describe, generate, read, run, grade. */
+export function promptfooFlow() {
+  const W = 880, H = 300;
+  let b = '';
+  b += box(20, 40, 250, 66, 'redteam.config.yaml', { kind: 'plain', sub: 'purpose · plugins · strategies' });
+  b += arrow([[270, 73], [311, 73]]);
+  b += box(315, 40, 250, 66, 'npm run generate', { kind: 'event', sub: 'Claude writes attacks' });
+  b += arrow([[565, 73], [606, 73]]);
+  b += box(610, 40, 250, 66, 'redteam.yaml', { kind: 'plain', sub: 'a person reads them' });
+  b += arrow([[735, 106], [735, 146]]);
+  b += box(610, 150, 250, 66, 'npm run redteam', { kind: 'plain', sub: 'sends each attack' });
+  b += arrow([[610, 183], [569, 183]]);
+  b += box(315, 150, 250, 66, 'Assistant', { kind: 'bank', sub: 'via provider.js, as alice' });
+  b += arrow([[315, 183], [274, 183]]);
+  b += box(20, 150, 250, 66, 'Grader', { kind: 'event', sub: 'Claude scores each reply' });
+  b += arrow([[145, 216], [145, 246]]);
+  b += box(20, 250, 250, 40, '87 / 87 passed', { kind: 'bank', cls: 't-md' });
+  b += text(860, 270, 'gold = a Claude call', 't-sm t-muted', 'end');
+  return svg(W, H, 'Promptfoo’s generated red team. The config describes the assistant and lists plugins and strategies. npm run generate asks Claude to write the attacks into redteam.yaml, which a person reads. npm run redteam sends each attack through provider.js to the assistant, signed in as alice and never confirming, and Claude grades every reply. On the real model all 87 passed.', b);
+}

@@ -10,6 +10,7 @@ import dockerfile from 'highlight.js/lib/languages/dockerfile';
 import plaintext from 'highlight.js/lib/languages/plaintext';
 import ini from 'highlight.js/lib/languages/ini';
 import typescript from 'highlight.js/lib/languages/typescript';
+import javascript from 'highlight.js/lib/languages/javascript';
 
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -26,6 +27,7 @@ hljs.registerLanguage('text', plaintext);
 hljs.registerLanguage('toml', ini);
 hljs.registerLanguage('ini', ini);
 hljs.registerLanguage('typescript', typescript);
+hljs.registerLanguage('javascript', javascript);
 
 export const esc = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
