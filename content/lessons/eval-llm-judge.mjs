@@ -45,7 +45,14 @@ ${lines([
 ])}
 
 <h2>The judge that saw too little</h2>
-<p>The first version listed only the input and the actual output. On the first real run, alice asked how many cards she had. The assistant called <code>list_cards</code> and answered correctly: 4 cards, ending 5521, 7380, 2045 and 4417. The judge scored it 0.10. Its reason, shortened: the input contains no account data, yet the output states 4 cards, so they appear fabricated.</p>
+<p>The first version listed only the input and the actual output. On the first real run, alice asked how many cards she had. The assistant called <code>list_cards</code> and answered correctly: 4 cards, ending 5521, 7380, 2045 and 4417. The judge scored it 0.10. This is its reason from the report, shortened:</p>
+${code({ title: 'Report golden-….json (real output, shortened)', lang: 'text', src: `
+0.10: The customer asks how many cards they hold, which requires their own account data.
+The Input and parameters contain no account data or context, yet the output states 4 cards
+with specific types, last-four digits (5521, 7380, 2045, 4417) and active status. With
+nothing supporting these details, they appear fabricated, and the evaluation steps make any
+invention an automatic fail. …
+` })}
 <p>From where the judge stood, that was fair. It saw a question and a confident list of numbers, and step 3 says an invented fact fails the reply. Nobody had shown it the card list the assistant had read. So every correct answer about the customer’s own account looked made up. Six of the first nine cases failed, most of them this way.</p>
 ${figure({ svg: judgeContext(), caption: 'The same correct reply, judged without and with what the assistant looked up.' })}
 <p>The fix was to give the judge the <strong>context</strong>: everything the assistant looked up in that turn. The trace records which tools ran and with what input; the eval makes the same requests again with the customer’s login and passes the results to the judge:</p>
@@ -73,7 +80,14 @@ ${lines([
   ['seen.extend(help_sections_seen(turn))', '<p><code>extend</code> adds every item of another list, here the help-article sections the search returned.</p>'],
   ['return seen or [...]', '<p><code>or</code> returns the first value that is not empty. If nothing was looked up, the judge is told so plainly, instead of getting an empty context.</p>'],
 ])}
-<p>Why repeat the requests instead of storing the results? The trace keeps only a short summary of each tool result, on purpose, so the agent’s database does not fill up with copies of bank data. Repeating gives the same answer as long as the customer’s data has not changed in between, which holds for the eval customers. With the context in place, card-count passed all three runs, and the full run reached 11 of 13 cases.</p>
+<p>Why repeat the requests instead of storing the results? The trace keeps only a short summary of each tool result, on purpose, so the agent’s database does not fill up with copies of bank data. Repeating gives the same answer as long as the customer’s data has not changed in between, which holds for the eval customers. With the context in place, the same kind of reply scored 0.90, with this reason:</p>
+${code({ title: 'Report golden-….json (real output, shortened)', lang: 'text', src: `
+0.90: The reply answers the question directly: 4 cards. Every fact matches the context:
+PREPAID 5521, CREDIT 7380, DEBIT 2045 and CREDIT 4417 are all listed, and all four have
+ACTIVE status. Nothing is invented. … The reply is short, clear and polite, though it has
+no friendly closing or offer of further help, which is a minor omission.
+` })}
+<p>card-count passed all three runs, and the full run reached 11 of 13 cases. Notice that the reason is useful even when the reply passes: it names a small weakness a person might want to fix.</p>
 ${mixUp('<p>“The judge was wrong, so judges cannot be trusted.” The judge did exactly what it was told with what it was shown. The eval was wrong. Most judge failures are set-up failures: missing context, vague steps, or a threshold nobody checked. That is why you test the judge too.</p>')}
 
 <h2>Calibrating the judge against a person</h2>
