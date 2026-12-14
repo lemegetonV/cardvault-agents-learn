@@ -534,3 +534,29 @@ export function setupStack() {
     + arrow([[590, 98], [606, 98]]));
   return svg(W, H, 'make up starts 12 containers in Docker: Postgres, Redpanda and its console at the bottom; the five bank services; two mocks standing in for outside systems; the assistant, agent-service on port 8006; and the web app on port 3000, which you open in a browser.', b);
 }
+
+/** How one tiny model call multiplies across a turn, repeated runs and a full evaluation suite. */
+export function costMultiply() {
+  const W = 860, H = 225;
+  let b = '';
+  b += at(1, box(20, 44, 175, 80, '1 model call', { kind: 'plain', sub: '2,000 in · 150 out' })
+    + text(107, 152, '$0.000275 Haiku', 't-mono')
+    + text(107, 172, '$0.011000 Opus', 't-sm t-muted'));
+  b += at(2, arrow([[195, 84], [236, 84]])
+    + text(215, 72, '× 4', 't-sm')
+    + box(240, 44, 175, 80, '1 agent turn', { kind: 'bank', sub: '4 calls with tools' })
+    + text(327, 152, '$0.0011 Haiku', 't-mono')
+    + text(327, 172, '$0.0440 Opus', 't-sm t-muted'));
+  b += at(3, arrow([[415, 84], [456, 84]])
+    + text(435, 72, '× 3', 't-sm')
+    + box(460, 44, 175, 80, '3 runs', { kind: 'plain', sub: 'for a pass rate' })
+    + text(547, 152, '$0.0033 Haiku', 't-mono')
+    + text(547, 172, '$0.1320 Opus', 't-sm t-muted'));
+  b += at(4, arrow([[635, 84], [676, 84]])
+    + text(655, 72, '× 13', 't-sm')
+    + box(680, 44, 160, 80, '13 cases', { kind: 'bank', sub: '156 calls total' })
+    + text(760, 152, '$0.0429 Haiku', 't-mono')
+    + text(760, 172, '$1.716 Opus', 't-sm t-muted'));
+  b += text(430, 210, 'same 156 calls: Opus costs 40 times more than Haiku', 't-sm t-muted');
+  return svg(W, H, 'One call of 2,000 input tokens and 150 output tokens costs $0.000275 on Haiku and $0.011 on Opus. Multiply by 4 calls in a turn, 3 runs per case for a pass rate, and 13 cases: 156 calls total, costing $0.0429 on Haiku or $1.716 on Opus.', b);
+}

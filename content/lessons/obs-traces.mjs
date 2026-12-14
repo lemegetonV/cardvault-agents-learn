@@ -11,7 +11,7 @@ export default {
 <p>Being able to answer questions about what a system did, from data it recorded while running, is called <strong>observability</strong>. For an agent the questions are nearly always the same three. What did it do? How long did each step take? What did it cost?</p>
 
 <h2>Toy first: a tracer in 25 lines</h2>
-<p>A <strong>trace</strong> is the record of one piece of work, here one chat turn. It is made of <strong>spans</strong>: one span per step, with its name, its input and output, when it started and how long it took. A span started while another is running belongs to it, so a trace is a tree. This toy records spans with a decorator (you met <code>@</code> decorators in <a href="/learn/py-functions-classes/">Functions, classes and @ decorators</a>):</p>
+<p>A <strong>trace</strong> is the record of one piece of work, here one chat turn. It is made of <strong>spans</strong>: one span per step, with its name, its input and output, when it started and how long it took. A span started while another is running belongs to it, so a trace is a tree. This toy records spans with a decorator (you met <code>@</code> decorators in <a href="/learn/py-classes/">Classes, type hints and @</a>):</p>
 ${code({ title: 'toys/toy_tracer.py', src: `
 spans = []    # every finished step (a "span"), in the order it finished
 running = []  # the steps still running; the last one is the parent of any new step

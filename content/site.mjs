@@ -19,20 +19,24 @@ const parts = [
       {
         title: 'Python you need',
         blurb: 'The small set of Python this course relies on, each idea with a tiny example you can run.',
-        canNow: 'You can read the dictionaries, functions and async code every later page uses.',
+        canNow: 'You can read the dictionaries, JSON, functions, classes, error handling and async code that every later page uses.',
         lessons: [
-          ['py-data', 'Dictionaries, lists and JSON', true],
-          ['py-functions-classes', 'Functions, classes and @ decorators', true],
-          ['py-async', 'async and await in one example', true],
+          ['py-data', 'Dictionaries and lists', true],
+          ['py-json', 'JSON: data as text', true],
+          ['py-functions', 'Functions, looked up by name', true],
+          ['py-classes', 'Classes, type hints and @', true],
+          ['py-errors', 'When things go wrong', true],
+          ['py-async', 'async and await', true],
         ],
       },
       {
         title: 'Language models',
         blurb: 'What a model is, what one call to it looks like, and what it costs.',
-        canNow: 'You can send Claude one message and read what comes back, including the cost.',
+        canNow: 'You can explain what a model does, read one call to Claude and what comes back, and work out what it costs.',
         lessons: [
           ['llm-what-it-is', 'What a language model is', true],
           ['llm-one-call', 'One call to Claude', true],
+          ['llm-cost', 'What a call costs', true],
         ],
       },
       {

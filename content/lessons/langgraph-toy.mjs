@@ -70,7 +70,7 @@ ${lines([
   ['class State(TypedDict):', '<p>The <strong>state</strong> is the graph’s shared memory: one dictionary that every node reads. <code>TypedDict</code> describes which keys it has and what type each holds. At run time it is a plain dictionary.</p>'],
   ['graph.invoke({"question": …, "tool_wanted": "", "balance": 0, "answer": ""})', '<p>The starting state. Every key gets a first value.</p>'],
 ])}
-${pyNote('<p><strong><code>TypedDict</code></strong> is a type hint for a dictionary with fixed keys (see <a href="/learn/py-functions-classes/">Functions, classes and @ decorators</a>). It lets your editor warn you about a misspelt key; it does not change how the dictionary behaves.</p>')}
+${pyNote('<p><strong><code>TypedDict</code></strong> is a type hint for a dictionary with fixed keys (see <a href="/learn/py-classes/">Classes, type hints and @</a>). It lets your editor warn you about a misspelt key; it does not change how the dictionary behaves.</p>')}
 
 <h2>Block 2: the nodes</h2>
 ${lines([

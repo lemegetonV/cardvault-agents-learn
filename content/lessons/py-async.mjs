@@ -1,91 +1,112 @@
-import { code, keyIdea, mixUp, checkYourself, interview, lines } from '../../src/components.mjs';
+import { keyIdea, interview, checkYourself, mixUp } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
+import { awaitTimeline } from '../diagrams/python.mjs';
 
 export default {
-  minutes: 9,
-  lede: 'Nearly every function in CardVault’s agent starts with async def, and nearly every call has await in front of it. That is because an agent spends most of its time waiting: for Claude, for a bank API, for the database. This lesson shows what async and await mean with one small timing example, before you meet them in real code.',
-  youWill: 'You will be able to say what async def and await do, why waiting code uses them, and what asyncio.gather adds.',
+  minutes: 8,
+  lede: 'Nearly every function in CardVault’s assistant starts with async def, and nearly every call has await in front of it. The reason is simple: an agent spends most of its time waiting, for Claude, for the bank, for the database. This page shows what those two words do, with a small timing program you can run.',
   body: `
-<h2>The problem: waiting</h2>
-<p>When the agent asks Claude a question, the answer takes one to several seconds. A call to the bank takes a fraction of a second. During those waits the program is doing nothing at all. If a service handles one chat at a time and simply waits, a second customer has to queue behind the first.</p>
-<p><strong>Async</strong> code lets the program say “I am waiting here; do something else meanwhile”. Python does the switching for you, in one thread, using a scheduler called the <strong>event loop</strong>.</p>
+<h2>A moment in the chat</h2>
+${chat([
+  ['you', 'How much is left on my debit card?'],
+  ['note', 'Waiting for Claude…'],
+  ['tool', 'list_cards', '{}', 'DEBIT ending 2045, 157928 cents available'],
+  ['note', 'Waiting for the bank, then for Claude again…'],
+  ['bot', 'Your debit card ending 2045 has $1,579.28 available.'],
+], { play: true, caption: 'Two calls to Claude and one to the bank. During each one, the assistant is only waiting.' })}
+<p>To answer even this simple question, the assistant waits for Claude twice and for the bank once. A call to Claude can take a few seconds. If the service could only wait for one customer at a time, everyone else would queue behind alice. Async code lets one program wait for many things at once.</p>
 
-<h2>Two words: async and await</h2>
-${code({ title: 'Example · async and await', src: `
-import asyncio
-import time
+<h2>The idea in one picture</h2>
+${walk({
+  id: 'await-timeline',
+  svg: awaitTimeline(),
+  steps: [
+    { title: 'One after the other', note: '`await` means “wait here for the result”. Two awaits in a row run in turn: the second call starts only when the first has finished. Two one-second waits take two seconds.' },
+    { title: 'Together', note: '`asyncio.gather` starts several calls and waits for all of them. The waits overlap, so the pair takes one second.' },
+  ],
+})}
 
-async def fetch(name, seconds):
-    print("start", name)
-    await asyncio.sleep(seconds)  # waiting, like a slow API call
-    print("done ", name)
-    return name
-
-async def main():
-    started = time.monotonic()
-    await fetch("cards", 1)
-    await fetch("transactions", 1)
-    print(f"one after the other: {time.monotonic() - started:.1f}s")
-
-    started = time.monotonic()
-    results = await asyncio.gather(fetch("cards", 1), fetch("transactions", 1))
-    print(results)
-    print(f"together: {time.monotonic() - started:.1f}s")
-
-asyncio.run(main())
-` })}
-${code({ title: 'Output', lang: 'text', src: `
-start cards
-done  cards
-start transactions
-done  transactions
+<h2>Try it small</h2>
+<p><code>asyncio.sleep(1)</code> stands in for a slow network call. Run it and watch the order of the lines as well as the times.</p>
+${runPy({
+  file: 'py_async.py',
+  output: `ask  cards
+got  cards
+ask  purchases
+got  purchases
 one after the other: 2.0s
-start cards
-start transactions
-done  cards
-done  transactions
-['cards', 'transactions']
-together: 1.0s
-` })}
-${lines([
-  ['async def fetch(name, seconds):', '<p><code>async def</code> makes a <strong>coroutine function</strong>: a function that is allowed to pause. Calling it does not run it straight away; it must be awaited.</p>'],
-  ['await asyncio.sleep(seconds)', '<p><code>await</code> means “run this and wait for its result, and while it waits, let other work run”. <code>asyncio.sleep</code> stands in for a slow network call.</p>'],
-  ['await fetch("cards", 1)  then  await fetch("transactions", 1)', '<p>Two awaits in a row still run one after the other: the second starts when the first has finished. Total: 2 seconds.</p>'],
-  ['asyncio.gather(fetch(…), fetch(…))', '<p>Starts both and waits for all of them. Both waits overlap, so the total is 1 second. The results come back as a list, in the order you passed them.</p>'],
-  ['asyncio.run(main())', '<p>Starts the event loop and runs <code>main</code> until it finishes. In CardVault you never write this line: the web server (uvicorn) runs the loop for you.</p>'],
-])}
-${mixUp('<p><code>await</code> does not make one task faster, and two <code>await</code>s in a row are not parallel. What async buys is that <em>other</em> work (another customer’s request, or a second call you started with <code>gather</code>) can run while this one waits.</p>')}
-
-<h2>Where you will see it in CardVault</h2>
-<p>Every place the agent waits on something outside itself:</p>
+ask  cards
+ask  purchases
+got  cards
+got  purchases
+['cards', 'purchases']
+together: 1.0s`,
+  task: '<p>Add a third call to the <code>gather</code>: <code>call_bank("wallet", 1)</code>. Run it. The total stays at about one second, because all three waits overlap.</p>',
+})}
 <ul>
-<li><code>await model.ainvoke(…)</code>: asking Claude (the <code>a</code> in <code>ainvoke</code> stands for async).</li>
-<li><code>await client.get(…)</code>: a tool calling a bank API through <code>httpx</code>.</li>
-<li><code>await s.execute(…)</code>: reading or writing Postgres (<code>s</code> is a database session).</li>
-<li><code>async def chat(…)</code>: the FastAPI endpoint itself, so the server can serve other chats while this one waits on Claude.</li>
+<li><code>async def</code> makes a function that is allowed to pause. Calling it does not run it straight away: it gives back a <strong>coroutine</strong>, a paused piece of work, and nothing happens until something <code>await</code>s it.</li>
+<li><code>await</code> pauses this function until the result is ready. While it is paused, Python is free to run other work, such as another customer’s request.</li>
+<li>Look at the order in the second half: both calls say <code>ask</code> before either says <code>got</code>. That is the overlap.</li>
+<li><code>time.monotonic()</code> is a stopwatch reading in seconds; the difference between two readings is how long the code took.</li>
+<li><code>asyncio.run(main())</code> starts everything. In CardVault you never write it, because the web server does it for you.</li>
 </ul>
-<p>The rule that follows: a function that awaits something must itself be <code>async def</code>, and whoever calls it must await it. That is why <code>async</code> spreads from the bottom (a network call) to the top (the endpoint). The service-layer lesson on async goes deeper into how the server uses this.</p>
-${keyIdea('<p><code>async def</code> marks a function that may pause; <code>await</code> marks the pause. While one request waits on Claude or the bank, the same process serves others. <code>asyncio.gather</code> starts several waits together.</p>')}
+${mixUp('<p><code>await</code> does not make one call faster, and two awaits in a row are not parallel. What async gives you is that <em>other</em> work, another request or a second call you started with <code>gather</code>, can run while this one waits.</p>')}
+${predict('A function that is not `async def` contains `await call_bank("cards", 1)`. What happens?', '<p>Python refuses to run the file: <code>await</code> is only allowed inside an <code>async def</code> function. That is why async spreads upwards, from the network call to every function that calls it.</p>')}
+
+<h2>See it in CardVault</h2>
+<p>Every tool reaches the bank through this one helper. It uses <code>await</code>, and an <code>async with</code>, which is the <code>with</code> block from the errors page for things that need waiting on.</p>
+${codeWalk({
+  title: 'app/services/agent/tools.py',
+  src: `
+async def call_bank(base_url: str, path: str, token: str, params: dict | None = None) -> dict:
+    """GET a bank customer API as the customer. Errors come back as data for the model."""
+    async with http_client.client(base_url) as client:
+        response = await client.get(
+            path, params=params, headers={"Authorization": f"Bearer {token}"}
+        )
+    if response.status_code != 200:
+        body = response.json() if response.content else {}
+        return {"error": body.get("error_code", "BANK_API_ERROR"), "status": response.status_code}
+    return response.json()
+`,
+  notes: [
+    ['async def call_bank', '<p>A function that may pause. <code>params: dict | None = None</code> means the filters are a dictionary, or nothing if left out.</p>'],
+    ['async with http_client.client', '<p>Opens a connection to one bank service and makes sure it is closed afterwards, even if something fails. <code>as client</code> names the open connection.</p>'],
+    ['response = await client.get(', '<p>The slow part: a request to read data from the bank’s ' + w('api', 'API') + '. While it waits, the service keeps serving other chats. alice’s login ' + w('token') + ' travels with it, exactly as her own app sends it.</p>'],
+    ['if response.status_code != 200:', '<p><code>!=</code> means “is not equal to”, and 200 is the web’s code for success. Anything else becomes a small error dictionary for the model, using the bank’s own error code when it sent one.</p>'],
+    ['body = response.json() if', '<p>A one-line <code>if</code>: read the error body as JSON if the bank sent one, otherwise use an empty dictionary.</p>'],
+    ['return response.json()', '<p><code>.json()</code> is <code>json.loads</code> on the response text: the bank’s answer becomes a dictionary.</p>'],
+  ],
+})}
+<p>The same pattern runs through the assistant: <code>await</code> before each call to Claude, each call to the bank and each database query, and <code>async def</code> on every function that makes one. The web service module shows how the server runs many of these at once.</p>
+${keyIdea('<p><code>async def</code> marks a function that may pause; <code>await</code> marks the pause. While one chat waits on Claude or the bank, the same program serves others. <code>asyncio.gather</code> runs several waits together.</p>')}
 
 ${checkYourself([
   {
-    q: 'Two bank calls each take 1 second. The code is `await get_cards()` then `await get_transactions()`. About how long does it take?',
-    options: ['1 second', '2 seconds', '0 seconds', 'It depends on the model'],
+    q: 'Two bank calls each take 1 second. The code is `await get_cards()` then `await get_purchases()`. About how long does it take?',
+    options: ['1 second', '2 seconds', 'Almost no time', 'It depends on the model'],
     answer: 1,
-    why: '<p>Awaits in a row run one after the other. To overlap them you would use <code>asyncio.gather(get_cards(), get_transactions())</code>, which takes about 1 second.</p>',
+    why: '<p>Awaits in a row run in turn, so the waits add up. To overlap them you would write <code>await asyncio.gather(get_cards(), get_purchases())</code>, which takes about 1 second.</p>',
   },
   {
-    q: 'You call an `async def` function without `await` in front. What happens?',
-    options: ['It runs normally', 'It runs twice', 'It does not run; you get an un-awaited coroutine object', 'Python waits automatically'],
+    q: 'You call an `async def` function without `await` in front of it. What happens?',
+    options: ['It runs normally', 'It runs twice', 'It does not run; you get a coroutine object and a warning', 'Python waits automatically'],
     answer: 2,
-    why: '<p>Calling a coroutine function only creates a coroutine. It runs when awaited (or handed to something like <code>gather</code>). Python warns “coroutine was never awaited”.</p>',
+    why: '<p>Calling an async function only creates a <strong>coroutine</strong>, a paused piece of work. Nothing happens until it is awaited, and Python warns “coroutine was never awaited”. This is a common bug in tests.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>In the toy, make the purchases call take 2 seconds in both halves. Predict both printed times, then run it.</p>',
+  hint: '<p>One after the other, the waits add up. Together, the total is the longest single wait.</p>',
+  answer: '<p>About <code>3.0s</code> one after the other (1 + 2) and <code>2.0s</code> together (the longer of 1 and 2). The order of the lines changes too: in the second half, <code>got  cards</code> now comes a second before <code>got  purchases</code>.</p>',
+})}
+
 ${interview({
-  say: `<p>“The agent service is async end to end. Model calls, bank API calls and database queries are all awaited, so while one conversation waits on Claude, the same process keeps serving other requests. Where calls do not depend on each other, asyncio.gather can run them together.”</p>`,
+  say: `<p>“The agent service is async end to end. Model calls, bank API calls and database queries are all awaited, so while one conversation waits on Claude, the same process serves other requests. Where calls do not depend on each other, <code>asyncio.gather</code> runs them together.”</p>`,
   qa: [
-    ['Why is async a good fit for an LLM service?', '<p>Most of the time is spent waiting on the network: a model call can take seconds. Async lets one process handle many requests during those waits, instead of one thread blocked per request.</p>'],
-    ['Does async make code run in parallel?', '<p>Not on several CPU cores. It interleaves tasks on one thread while they wait on input and output. For heavy computation you would use processes or threads; for waiting on networks, async is the right tool.</p>'],
+    ['Why is async a good fit for an LLM service?', '<p>Most of a request’s time is spent waiting on the network, and a model call can take seconds. Async lets one program handle many requests during those waits, switching to whichever is ready instead of sitting idle.</p>'],
+    ['Does async make code run in parallel?', '<p>No. One worker switches between tasks while they wait, so waits overlap, but only one piece of Python runs at any moment. That suits waiting on networks; heavy number-crunching needs other tools.</p>'],
   ],
 })}
 `,
