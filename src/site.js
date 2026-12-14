@@ -289,7 +289,7 @@
         try {
           // Libraries that ship with Pyodide (fastapi, pydantic, httpx, sqlite3) load on first import.
           status.textContent = 'Loading the libraries this program imports…';
-          await py.loadPackagesFromImports(code);
+          await py.loadPackagesFromImports(code, { messageCallback: () => {} });  // keep "Loading…" lines out of the output
           status.textContent = 'Running…';
           await py.runPythonAsync(code, { globals: ns });
         } catch (err) {
