@@ -13,7 +13,7 @@ export const glossary = {
   token: { word: 'login token', def: 'A long string the bank gives alice when she signs in. Sent with each request, it proves who she is.', lesson: 'agent-tools' },
   'model tokens': { word: 'tokens', def: 'The small pieces of text a model reads and writes, about four characters each. Prices are per million tokens.', lesson: 'llm-what-it-is' },
   api: { word: 'API', def: 'A set of web addresses a program can call to get or change data, answering in JSON.', lesson: 'agent-bank-apis' },
-  json: { word: 'JSON', def: 'A text format for data: `{"key": value}` objects and `[...]` lists. Python reads it as dictionaries and lists.', lesson: 'py-data' },
+  json: { word: 'JSON', def: 'A text format for data: `{"key": value}` objects and `[...]` lists. Python reads it as dictionaries and lists.', lesson: 'py-json' },
   schema: { word: 'JSON Schema', def: 'A standard way to describe what a JSON object may contain: which fields, their types and allowed values.', lesson: 'agent-tools' },
   trace: { word: 'trace', def: 'A saved record of one turn: every model call and tool call, with tokens, cost and time.', lesson: 'agent-loop' },
   turn: { word: 'turn', def: 'One customer message and everything the assistant does to answer it, however many model and tool calls that takes.', lesson: 'agent-loop' },

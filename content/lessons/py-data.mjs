@@ -1,134 +1,107 @@
-import { code, keyIdea, mixUp, checkYourself, interview, lines } from '../../src/components.mjs';
+import { keyIdea, interview, checkYourself } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt } from '../../src/blocks.mjs';
+import { dictAndList } from '../diagrams/python.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'Almost everything an agent handles is data in two shapes: a dictionary (named values, like one card) and a list (several things in order, like all the cards). The model’s tool requests, the bank’s answers and the conversation itself are all dictionaries and lists. This lesson teaches just enough Python to read them, with small examples you can run yourself.',
-  youWill: 'You will be able to read and write dictionaries and lists, loop over them, turn them into JSON text and back, and write a small function.',
+  minutes: 8,
+  lede: 'Almost everything an agent touches is data in two shapes: a dictionary, which holds one thing with named parts, and a list, which holds several things in order. If you can read those two, you can read most of the assistant’s code. This page teaches just them, with a small program you can run right here.',
   body: `
-<h2>How to try the examples</h2>
-<p>Every example on this page runs as it is. Save it in a file such as <code>try.py</code> and run <code>python try.py</code> (or <code>python3 try.py</code> on a Mac), or type the lines into the Python prompt you get by running <code>python3</code> on its own. The output under each example is what Python really printed.</p>
+<h2>A moment in the chat</h2>
+<p>alice asks why her payment failed. Before the assistant can answer, it asks the bank for her declined purchases. Press Play.</p>
+${chat([
+  ['you', 'Why was my last payment declined?'],
+  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'a list with one purchase: Tailspin Air, 9021575 cents, INSUFFICIENT_FUNDS'],
+  ['bot', 'Your payment of $90,215.75 to Tailspin Air was declined because there was not enough money available on the card.'],
+], { play: true, caption: 'The gold card is the bank’s answer. In Python it is a list holding one dictionary.' })}
+<p>The bank’s answer is a <strong>list</strong> of purchases, and each purchase is a <strong>dictionary</strong> with named parts: the merchant, the amount, the status. That pairing, a list of dictionaries, is the shape you will meet most often in this course.</p>
 
-<h2>A dictionary: one thing, with named parts</h2>
-<p>A <strong>dictionary</strong> (<code>dict</code>) holds values under names, called <strong>keys</strong>. One card is a good fit: it has a last 4 digits, a product and an amount available.</p>
-${code({ title: 'Example · dictionaries', src: `
-card = {"last4": "4417", "product": "CREDIT", "available": 1250}
-print(card["last4"])
-print(card.get("nickname"))
-print(card.get("nickname", "no nickname"))
-card["available"] = 1100
-print(card)
-` })}
-${code({ title: 'Output', lang: 'text', src: `
-4417
+<h2>The idea in one picture</h2>
+${walk({
+  id: 'dict-and-list',
+  svg: dictAndList(),
+  steps: [
+    { title: 'A dictionary', note: 'Values stored under names, called **keys**. One card has a `last4`, a `product` and an `available` amount. Curly brackets `{ }` make one.' },
+    { title: 'A list', note: 'Several values in order, inside square brackets `[ ]`. Positions are counted from 0, so the first card is at `[0]`.' },
+    { title: 'Reading them', note: 'A dictionary is read by key, `card["last4"]`. A list is read by position, `cards[0]`. Put them together for a list of dictionaries: `cards[0]["last4"]`. Position `[-1]` always means the last one.' },
+  ],
+})}
+
+<h2>Try it small</h2>
+<p>This program builds one card as a dictionary, then three cards as a list, and reads them in different ways. Press Run, then match each printed line to the line of code that made it.</p>
+${runPy({
+  file: 'py_data.py',
+  output: `2045
 None
 no nickname
-{'last4': '4417', 'product': 'CREDIT', 'available': 1100}
-` })}
-${lines([
-  ['card = {"last4": "4417", …}', '<p>Curly brackets make a dictionary. Each entry is <code>key: value</code>. Keys here are text (<em>strings</em>, in quotes); values can be text, numbers, or even other dictionaries and lists.</p>'],
-  ['card["last4"]', '<p>Square brackets read the value under a key. If the key is missing, Python stops with a <code>KeyError</code>.</p>'],
-  ['card.get("nickname")', '<p><code>.get</code> is the safe way to read: a missing key gives <code>None</code> (Python’s “nothing”) instead of an error, or the default you pass as the second value.</p>'],
-  ['card["available"] = 1100', '<p>Assigning to a key changes its value, or adds the key if it was not there.</p>'],
-])}
-<p>You will see <code>.get(…, default)</code> all over CardVault’s agent code, because data from a model or an API may leave a field out.</p>
+{'last4': '2045', 'product': 'DEBIT', 'available': 157928, 'nickname': 'Everyday'}
+3 cards
+first: 2045 last: 7380
+DEBIT ending 2045
+CREDIT ending 4417
+CREDIT ending 7380
+['4417', '7380']`,
+  task: '<p>Change the first <code>card.get("nickname")</code> to <code>card["nickname"]</code> and run it again. Python stops with <code>KeyError: \'nickname\'</code>, because square brackets insist that the key exists. Put it back with the button.</p>',
+})}
+<p>Four things in that program are worth a second look:</p>
+<ul>
+<li><code>card.get("nickname")</code> gives <code>None</code>, Python’s word for “nothing”, when the key is missing. With a second value, <code>.get</code> gives that value instead. Data from a model or an API often leaves fields out, so you will see <code>.get</code> everywhere.</li>
+<li><code>card["nickname"] = "Everyday"</code> adds a key, or changes it if it is already there.</li>
+<li><code>for c in cards:</code> is a <strong>loop</strong>. The indented line runs once for each card, with <code>c</code> holding the current one. Python uses indentation, four spaces, to know which lines are inside the loop.</li>
+<li>The last line is a <strong>list comprehension</strong>, a loop squeezed into one line that builds a new list. Read it aloud: “the last4 of each card in cards, if its product is CREDIT”.</li>
+</ul>
+${predict('`cards` holds 3 cards. What does `cards[3]` give?', '<p>An error: <code>IndexError: list index out of range</code>. The positions are 0, 1 and 2, so there is no position 3. To get the last card whatever the length, use <code>cards[-1]</code>.</p>')}
 
-<h2>A list: several things, in order</h2>
-<p>A <strong>list</strong> holds values in order, inside square brackets. A list of dictionaries is the most common shape in this course: alice’s cards, her transactions, the messages of a conversation.</p>
-${code({ title: 'Example · lists', src: `
-cards = [
-    {"last4": "4417", "status": "ENROLLED"},
-    {"last4": "2045", "status": "ENROLLED"},
-    {"last4": "7380", "status": "NOT_ENROLLED"},
-]
-print(len(cards))
-print(cards[0]["last4"])
-print(cards[-1]["last4"])
-for c in cards:
-    print(c["last4"], c["status"])
-enrolled = [c["last4"] for c in cards if c["status"] == "ENROLLED"]
-print(enrolled)
-` })}
-${code({ title: 'Output', lang: 'text', src: `
-3
-4417
-7380
-4417 ENROLLED
-2045 ENROLLED
-7380 NOT_ENROLLED
-['4417', '2045']
-` })}
-${lines([
-  ['len(cards)', '<p>How many items the list holds.</p>'],
-  ['cards[0]', '<p>Positions start at 0, so <code>[0]</code> is the first item. <code>[-1]</code> counts from the end: the last item. The agent uses <code>messages[-1]</code> to read the newest message.</p>'],
-  ['for c in cards:', '<p>A <strong>loop</strong>: the indented lines run once for each item, with <code>c</code> holding the current one. Indentation (four spaces) is how Python knows which lines belong inside.</p>'],
-  ['[c["last4"] for c in cards if …]', '<p>A <strong>list comprehension</strong>: a one-line loop that builds a new list. Read it as “the last4 of each card in cards, if its status is ENROLLED”.</p>'],
-])}
-
-<h2>JSON: dictionaries as text</h2>
-<p>A dictionary lives inside a running Python program. To send it over the network, to Claude or to a bank API, it must become text. The standard text format is <strong>JSON</strong>, and it looks almost exactly like a Python dictionary. The <code>json</code> module converts both ways.</p>
-${code({ title: 'Example · JSON', src: `
-import json
-text = json.dumps({"card_id": "ca4d-01", "limit": 5})
-print(text, type(text))
-back = json.loads(text)
-print(back["limit"], type(back))
-` })}
-${code({ title: 'Output', lang: 'text', src: `
-{"card_id": "ca4d-01", "limit": 5} <class 'str'>
-5 <class 'dict'>
-` })}
-${lines([
-  ['import json', '<p>Loads a module (a library) that comes with Python. <code>import</code> lines sit at the top of every file.</p>'],
-  ['json.dumps(…)', '<p>“Dump to string”: dictionary to JSON text. <code>type(…)</code> shows it is now a <code>str</code>.</p>'],
-  ['json.loads(text)', '<p>“Load from string”: JSON text back to a dictionary you can read with <code>["limit"]</code>.</p>'],
-])}
-<p>That is the whole journey of a tool request. Claude sends JSON text; the Anthropic library turns it into a dictionary such as <code>{"card_id": "…", "limit": 5}</code>; CardVault’s code reads it; the bank’s JSON answer is turned back into text for Claude.</p>
-${mixUp('<p>JSON and a Python dictionary look alike but are not the same thing. JSON is <em>text</em> (you cannot write <code>text["limit"]</code>); a dictionary is a live <em>object</em>. One small difference shows it: Python prints <code>\'single quotes\'</code> and <code>None</code>, JSON uses <code>"double quotes"</code> and <code>null</code>.</p>')}
-
-<h2>A function: a named piece of work</h2>
-<p>A <strong>function</strong> takes inputs, does something, and gives back a result with <code>return</code>. Every tool in the agent is a function.</p>
-${code({ title: 'Example · a function', src: `
-def describe(card):
-    return f"{card['product']} card ending {card['last4']}"
-
-print(describe({"last4": "4417", "product": "CREDIT"}))
-` })}
-${code({ title: 'Output', lang: 'text', src: `
-CREDIT card ending 4417
-` })}
-${lines([
-  ['def describe(card):', '<p><code>def</code> defines a function called <code>describe</code> with one input, <code>card</code>. The indented lines are its body.</p>'],
-  ['f"{card[\'product\']} card ending …"', '<p>An <strong>f-string</strong> (note the <code>f</code> before the quote): text with values dropped in where the curly brackets are. Inside it, single quotes are used for the keys so they do not end the string.</p>'],
-  ['return …', '<p>Hands the result back to whoever called the function. Here <code>print</code> receives it.</p>'],
-])}
-${keyIdea('<p>Agents run on dictionaries and lists. A tool request is a dictionary, a tool result is usually a dictionary or a list of them, and the conversation is a list of message dictionaries. If you can read <code>messages[-1]["content"]</code>, you can read most agent code.</p>')}
+<h2>See it in CardVault</h2>
+<p>This is from the first version of CardVault’s assistant. After each tool runs, it writes a one-line summary of the result into the record of the turn. Every line uses only what you have just learned.</p>
+${codeWalk({
+  title: 'app/services/agent/agent.py (step 1)',
+  src: `
+def summarise(result: dict) -> str:
+    """A short version of a tool result for the trace (the model gets the full result)."""
+    if "error" in result:
+        return f"error {result['error']}"
+    if "items" in result:
+        return f"{len(result['items'])} items"
+    if "cards" in result:
+        return f"{len(result['cards'])} cards"
+    return "ok"
+`,
+  notes: [
+    ['def summarise', '<p>A function that takes one tool result, a dictionary, and returns a short piece of text. <code>result: dict</code> and <code>-> str</code> are labels saying what goes in and what comes out; the page on classes explains them.</p>'],
+    ['if "error" in result:', '<p><code>in</code> asks whether a dictionary has a key. Every CardVault tool reports a problem as a dictionary with an <code>"error"</code> key, so this checks for failure first.</p>'],
+    ['return f"error', '<p>An <strong>f-string</strong> (note the <code>f</code> before the quote) drops values into text wherever there are curly brackets. The single quotes inside stop the key from ending the string early.</p>'],
+    ['if "items" in result:', '<p>The bank’s purchase list comes back as a dictionary whose <code>"items"</code> key holds a list. <code>len(…)</code> counts the list, so alice’s declined-payment answer is summarised as <code>1 items</code>.</p>'],
+    ['return "ok"', '<p>Anything else gets a plain “ok”. The model still receives the full result; only the record is shortened.</p>'],
+  ],
+})}
+${keyIdea('<p>A dictionary is one thing with named parts, read with <code>["key"]</code> or <code>.get("key")</code>. A list is many things in order, read with <code>[0]</code> or <code>[-1]</code>. Agent data is mostly lists of dictionaries.</p>')}
 
 ${checkYourself([
   {
-    q: '`card = {"last4": "4417"}`. What does `card.get("status", "UNKNOWN")` give?',
-    options: ['`None`', '`"UNKNOWN"`', 'A `KeyError`', '`"4417"`'],
+    q: '`card = {"last4": "2045"}`. What does `card.get("status", "UNKNOWN")` give?',
+    options: ['`None`', '`"UNKNOWN"`', 'A `KeyError`', '`"2045"`'],
     answer: 1,
-    why: '<p>The key <code>status</code> is missing, so <code>.get</code> returns the default you gave. Without a default it would return <code>None</code>; only <code>card["status"]</code> raises a <code>KeyError</code>.</p>',
+    why: '<p>The key <code>status</code> is missing, so <code>.get</code> returns the default you passed. Without a default it would return <code>None</code>. Only <code>card["status"]</code> would raise a <code>KeyError</code>.</p>',
   },
   {
-    q: '`messages` is a list of three message dictionaries. Which expression is the newest (last) message?',
+    q: '`messages` is a list of three messages. Which expression is the newest, last message?',
     options: ['`messages[3]`', '`messages[0]`', '`messages[-1]`', '`messages["last"]`'],
     answer: 2,
-    why: '<p>Positions run 0, 1, 2, so <code>[3]</code> is past the end and <code>[0]</code> is the oldest. <code>[-1]</code> always means the last item, however long the list is. Lists have no named keys.</p>',
-  },
-  {
-    q: 'You receive `\'{"limit": 5}\'` from an API as text. What must you do before reading `["limit"]`?',
-    options: ['Nothing, it is already a dictionary', 'Call `json.loads` on it', 'Call `json.dumps` on it', 'Wrap it in `dict()`'],
-    answer: 1,
-    why: '<p>It is JSON text, a string. <code>json.loads</code> turns text into a dictionary. <code>json.dumps</code> goes the other way.</p>',
+    why: '<p>Positions run 0, 1, 2, so <code>[3]</code> is past the end and <code>[0]</code> is the oldest. <code>[-1]</code> always means the last item. A list has positions, not named keys, so <code>["last"]</code> is an error.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>In the toy above, add one line at the end that prints the total amount available across all three cards. Expected output: <code>282928</code>.</p>',
+  hint: '<p>Build a list of the <code>available</code> values with a list comprehension, then pass it to Python’s built-in <code>sum(…)</code>.</p>',
+  answer: '<pre><code>print(sum([c["available"] for c in cards]))</code></pre><p>The comprehension makes <code>[157928, 125000, 0]</code> and <code>sum</code> adds it up. Amounts are whole cents, so the total is exact.</p>',
+})}
+
 ${interview({
-  say: `<p>“Agent code is mostly data handling. Tool calls arrive as JSON, which we parse into dictionaries, read with safe access like <code>.get</code> because fields can be missing, and pass to our functions. The conversation is a list of message dictionaries that we send to the model each time.”</p>`,
+  say: `<p>“Agent code is mostly data handling. Tool requests, tool results and the conversation are dictionaries and lists. I read optional fields with <code>.get</code> and a default, because model output and API responses can leave fields out, and I check for an error key before using a result.”</p>`,
   qa: [
-    ['Why use .get instead of square brackets?', '<p>Square brackets raise a <code>KeyError</code> when a key is missing, which would crash the request. Model output and API responses can leave out optional fields, so <code>.get</code> with a sensible default keeps the code running and makes the missing case explicit.</p>'],
-    ['What is the difference between JSON and a Python dict?', '<p>JSON is a text format for sending data between programs; a dict is an in-memory Python object. You convert with <code>json.loads</code> (text to dict) and <code>json.dumps</code> (dict to text).</p>'],
+    ['Why use .get instead of square brackets?', '<p>Square brackets raise a <code>KeyError</code> when the key is missing, which would crash the request. <code>.get</code> with a default keeps going and makes the missing case visible in the code.</p>'],
+    ['What shape is a conversation sent to a model?', '<p>A list of message dictionaries, oldest first. Each has a <code>role</code> and its <code>content</code>, and the newest is <code>messages[-1]</code>.</p>'],
   ],
 })}
 `,

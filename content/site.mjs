@@ -19,11 +19,14 @@ const parts = [
       {
         title: 'Python you need',
         blurb: 'The small set of Python this course relies on, each idea with a tiny example you can run.',
-        canNow: 'You can read the dictionaries, functions and async code every later page uses.',
+        canNow: 'You can read the dictionaries, JSON, functions, classes, error handling and async code that every later page uses.',
         lessons: [
-          ['py-data', 'Dictionaries, lists and JSON', true],
-          ['py-functions-classes', 'Functions, classes and @ decorators', true],
-          ['py-async', 'async and await in one example', true],
+          ['py-data', 'Dictionaries and lists', true],
+          ['py-json', 'JSON: data as text', true],
+          ['py-functions', 'Functions, looked up by name', true],
+          ['py-classes', 'Classes, type hints and @', true],
+          ['py-errors', 'When things go wrong', true],
+          ['py-async', 'async and await', true],
         ],
       },
       {
