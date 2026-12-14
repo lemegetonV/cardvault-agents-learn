@@ -1138,3 +1138,6 @@ a.map-mod:hover { border-color: var(--accent); }
 .rail .module-title { padding-top: 8px; padding-bottom: 8px; }
 .rail-part { margin-bottom: 20px; }
 .lesson-frame { gap: 72px; }
+/* Very wide screens: the whole lesson grows with the screen instead of leaving empty bands. */
+@media (min-width: 1700px) { :root { --wide: 66rem; --measure: 46rem; --figure: 58rem; } .article { font-size: 1.0625rem; } }
+@media (min-width: 2300px) { :root { --wide: 74rem; --measure: 50rem; --figure: 64rem; } }
