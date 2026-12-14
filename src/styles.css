@@ -1122,3 +1122,22 @@ a.map-mod:hover { border-color: var(--accent); }
 .mm-blurb { font-size: 0.875rem; line-height: 1.45; color: var(--ink-2); }
 .mm-foot { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; align-items: center; font: 500 0.75rem var(--font-mono); color: var(--muted); }
 .soon-tag { padding: 1px 7px; border-radius: 999px; background: var(--line-soft); }
+
+/* ---------- Roomier pages (owner, 2026-12-14: "too cramped") ----------
+   Prose gets a little more width and air; code, Run boxes and step-throughs use the full article
+   width and show all their lines instead of scrolling inside a small box. */
+:root { --measure: 43rem; --figure: 52rem; }
+.article { line-height: 1.7; }
+.article p, .article ul, .article ol { margin-bottom: 16px; }
+.article h2 { margin: 48px 0 12px; }
+.article > .runpy, .article > .codewalk, .article > .walk, .article > .wide-ok, .article > .code { max-width: var(--wide); }
+.runpy pre.rp-view, .codewalk pre { max-height: none; }
+.meta-row.slim .time { flex: none; }
+.meta-row.slim { border-bottom: 0; padding-bottom: 8px; }
+.rail li a, .rail li .soon { padding-top: 7px; padding-bottom: 7px; }
+.rail .module-title { padding-top: 8px; padding-bottom: 8px; }
+.rail-part { margin-bottom: 20px; }
+.lesson-frame { gap: 72px; }
+/* Very wide screens: the whole lesson grows with the screen instead of leaving empty bands. */
+@media (min-width: 1700px) { :root { --wide: 66rem; --measure: 46rem; --figure: 58rem; } .article { font-size: 1.0625rem; } }
+@media (min-width: 2300px) { :root { --wide: 74rem; --measure: 50rem; --figure: 64rem; } }
