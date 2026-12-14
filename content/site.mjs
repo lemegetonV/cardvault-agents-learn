@@ -158,10 +158,11 @@ const parts = [
       },
       {
         title: 'Shipping it',
-        blurb: 'Gates in CI, cost limits and running it on stage.',
+        blurb: 'Gates in CI, and keeping the model bill small.',
+        canNow: 'Every change to the assistant is checked automatically, and you can explain what each reply costs and how that cost is kept down.',
         lessons: [
-          ['ship-ci-gates', 'Eval gates in CI', false],
-          ['ship-cost-control', 'Controlling cost', false],
+          ['ship-ci-gates', 'Eval gates in CI', true],
+          ['ship-cost-control', 'Controlling cost', true],
         ],
       },
     ],

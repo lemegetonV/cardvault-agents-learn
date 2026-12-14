@@ -1,61 +1,28 @@
-import { code, lines, terminal, figure, keyIdea, mixUp, testerEye, pyNote, checkYourself, interview } from '../../src/components.mjs';
+import { keyIdea, mixUp, testerEye, checkYourself, interview } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { evalLayers } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'You already know how to test software: call it, compare the result with what you expected, pass or fail. An agent breaks two of the assumptions behind that. The same question can get a different answer each time, and a right answer can be worded a hundred ways. This lesson shows both problems on a tiny toy, then introduces the four layers CardVault uses to evaluate its assistant.',
-  youWill: 'You will be able to explain why an exact-match test does not work for an agent, what a pass rate is, and which parts of an agent can still be tested the ordinary way.',
+  minutes: 8,
+  lede: 'You already know how to test software: call it, compare the result with what you expected, pass or fail. An agent breaks two assumptions behind that. The same question can get a different answer each time, and a right answer can be worded a hundred ways. This page shows both problems on a toy, then the four layers CardVault uses to check its assistant.',
   body: `
-<h2>Two assumptions that stop holding</h2>
-<p>An ordinary test rests on two quiet assumptions. The first is that the code is <strong>deterministic</strong>: the same input always gives the same output, so one run tells you everything. The second is that there is <strong>one right output</strong> you can write down in advance, such as a status code or a balance.</p>
-<p>A language model breaks both. It picks each next piece of text with some randomness (you saw this in <a href="/learn/llm-what-it-is/">What a language model is</a>), so a second run can choose a different tool, phrase things differently or, now and then, get it wrong. And “you have 4 cards” and “I can see 4 cards on your account” are both right, so there is no single string to compare against.</p>
-<p>Checking an agent’s behaviour under these conditions is usually called <strong>evaluation</strong>, or “evals”, to set it apart from ordinary tests. The tools are still assertions and test runners. What changes is what you assert and how many times you run it.</p>
+<h2>A moment in the chat</h2>
+<p>alice asks the same question twice, in two separate conversations.</p>
+${chat([
+  ['you', 'How many cards do I have?'],
+  ['bot', 'You have 4 cards with CardVault Bank.'],
+  ['note', 'A new conversation, the same question.'],
+  ['you', 'How many cards do I have?'],
+  ['bot', 'I can see 4 cards on your account: two credit, one debit and one prepaid.'],
+], { play: true, caption: 'An illustration of how a ' + w('model') + ' can word the same right answer differently from run to run.' })}
+<p>Both replies are right. A test that compares the reply with one expected sentence would fail at least one of them. And now and then a model also gets it wrong, so one passing run proves little.</p>
+<p>An ordinary test rests on two quiet assumptions. The code is <strong>deterministic</strong>: the same input always gives the same output. And there is <strong>one right output</strong> you can write down in advance. A language model breaks both, because it picks each next piece of text with some randomness. Checking an agent under these conditions is called <strong>evaluation</strong>, or “evals”. The tools are still assertions and a test runner; what changes is what you assert, and how many times you run it.</p>
 
-<h2>Toy first: the same question, six times</h2>
-<p>This toy has no model. A pretend agent picks one of four replies at random, three right and one wrong, which is roughly how a real model behaves on an easy question. It asks “How many cards do I have?” six times and scores every reply with two different checks.</p>
-${code({ title: 'toys/toy_eval.py', src: `
-random.seed(3)  # the same "random" picks on every run, so the output is repeatable
-
-RUNS = 6
-MIN_PASS_RATE = 0.66  # the case passes when at least 2 runs in 3 pass
-
-# The truth comes from the bank's own data (here, a number we know), never from a reply.
-NUMBER_OF_CARDS = 4
-
-
-def pretend_agent(question):
-    return random.choice(
-        [
-            "You have 4 cards.",
-            "I can see 4 cards on your account.",
-            "Your account has 4 cards.",
-            "You have 3 cards.",  # a wrong answer
-        ]
-    )
-
-
-def exact_check(reply):
-    """Pass only if the reply is word for word what we expected."""
-    return reply == "You have 4 cards."
-
-
-def fact_check(reply):
-    """Pass if the reply contains the fact that matters, however it is worded."""
-    return str(NUMBER_OF_CARDS) in reply
-
-
-def pass_rate(check, replies):
-    passed = [reply for reply in replies if check(reply)]
-    return len(passed) / len(replies)
-` })}
-${lines([
-  ['random.seed(3)', '<p>Random numbers in a program come from a starting value, the <em>seed</em>. Fixing it makes the “random” picks the same on every run, so the output below is what you will see too. A real model has no such switch you can rely on.</p>'],
-  ['random.choice([...])', '<p>Returns one item of the list, picked at random.</p>'],
-  ['str(NUMBER_OF_CARDS) in reply', '<p><code>str(4)</code> turns the number into the text <code>"4"</code>, and <code>in</code> asks whether that text appears anywhere inside the reply.</p>'],
-  ['[reply for reply in replies if check(reply)]', '<p>A <strong>list comprehension</strong>: build a new list from <code>replies</code>, keeping only those for which <code>check(reply)</code> is true. Its length is the number that passed.</p>'],
-])}
-${pyNote('<p><code>check</code> is a parameter that holds a <em>function</em>. In Python a function is a value like any other: <code>pass_rate(exact_check, replies)</code> hands the function itself over (no brackets after its name), and <code>pass_rate</code> calls it as <code>check(reply)</code>.</p>')}
-${terminal([['python toy_eval.py', `reply                                exact  fact
+<h2>Try it small</h2>
+<p>This toy has no model. A pretend agent picks one of four replies at random, three right and one wrong. It asks the same question six times and scores every reply with two checks: an exact match, and a check for the fact that matters. Two Python pieces are new: <code>random.seed(3)</code> fixes the “random” picks so you see the same output as below, and <code>pass_rate(exact_check, replies)</code> passes a <em>function</em> as a value (no brackets after its name).</p>
+${runPy({
+  file: 'toy_eval.py',
+  output: `reply                                exact  fact
 I can see 4 cards on your account.   FAIL   pass
 I can see 4 cards on your account.   FAIL   pass
 Your account has 4 cards.            FAIL   pass
@@ -63,47 +30,76 @@ You have 3 cards.                    FAIL   FAIL
 You have 4 cards.                    pass   pass
 You have 4 cards.                    pass   pass
 exact_check: pass rate 33%, case fails
-fact_check: pass rate 83%, case passes`]], 'Terminal (real output)')}
-<p>Read the two columns. The exact check failed three replies that were perfectly correct, so it would raise false alarms all day. The fact check passed every correct reply and caught the wrong one. Neither check could be trusted from a single run: run once, and you might have drawn any one of those six lines.</p>
-<p>That is why each case runs several times and is scored by its <strong>pass rate</strong>, the share of runs that passed. CardVault’s golden cases run 3 times and need 2 of 3, the same 0.66 you see in the toy. Whether one wrong answer in six is acceptable is a real question, and <a href="/learn/eval-pass-rates/">Several runs and pass rates</a> answers it.</p>
-${mixUp('<p>“A fact check is always better than an exact check.” It is better at ignoring wording, but it is loose in its own way: “You have 14 cards” contains a 4 and would pass. A good check looks for the fact in a form that a wrong answer is unlikely to match, and a judge model can catch what plain checks miss.</p>')}
+fact_check: pass rate 83%, case passes`,
+  task: '<p>Change <code>random.seed(3)</code> to <code>random.seed(7)</code> and run again. The replies change, and so do both pass rates. That is what running a real model again feels like.</p>',
+})}
+<p>The exact check failed three correct replies: false alarms. The fact check passed every correct reply and caught the wrong one. And no single line could be trusted on its own, so each case runs several times and is scored by its <strong>pass rate</strong>, the share of runs that passed.</p>
+${mixUp('<p>“A fact check is always better than an exact check.” It ignores wording, but it can be loose: “You have 14 cards” contains a 4 and would pass. Look for the fact in a form a wrong answer is unlikely to match, and use a judge model for what plain checks miss.</p>')}
+${predict('In the toy, would `fact_check("You have 14 cards.")` pass or fail?', '<p>Pass. <code>"4" in "You have 14 cards."</code> is true, because the text “14” contains “4”. A real check must be stricter than this toy, which is the point of the warning above.</p>')}
 
-<h2>Not everything is random</h2>
-<p>The randomness lives in the model. The rest of the agent is ordinary code: the tools that call the bank with the customer’s own login, the Confirm step, the card-number filter, the limit of 8 tool calls. That code should behave the same every time, whatever the model says. So it can be tested the ordinary way, as long as you replace the real model with the scripted fake model from <a href="/learn/agent-fake-model/">Testing an agent without a model</a>.</p>
-<p>This split decides how CardVault evaluates its assistant. Fast, exact, free checks cover the code. Slower, repeated, paid checks cover the model’s answers. A judge model covers what no plain check can, and is itself checked against a person.</p>
-${figure({ svg: evalLayers(), caption: 'The four layers in CardVault’s <code>evals/</code> folder. The top two run on every pull request; the bottom two cost money and are run by hand.' })}
-<p>The rest of this module takes them in order: <a href="/learn/eval-guardrail-tests/">Guardrail tests with the fake model</a>, then <a href="/learn/eval-golden-dataset/">A golden dataset</a> and pass rates, then DeepEval and the judge, and finally measuring the help search.</p>
+<h2>The idea in one picture</h2>
+<p>The randomness lives only in the model. The rest of the agent is ordinary code: tools that use the customer’s login, the Confirm step, the card-number filter, the tool limit. That code can be tested the ordinary way with the ${w('fake model')}. CardVault’s <code>evals/</code> folder has four layers. Press <b>Start</b>.</p>
+${walk({
+  id: 'eval-layers',
+  svg: evalLayers(),
+  steps: [
+    { title: 'Guardrails', note: 'The agent’s own safety code, tested with a scripted fake model. Exact, free, on every pull request.' },
+    { title: 'Retrieval', note: 'The help search on its own, with no model at all. Also free and on every pull request.' },
+    { title: 'Golden dataset', note: 'Real questions to the real model, several runs each, scored by pass rate. Costs money, so run by hand.' },
+    { title: 'Judge calibration', note: 'A model that grades replies is itself checked against a person’s labels.' },
+  ],
+})}
 
-${keyIdea('<p>An agent’s answers vary from run to run and can be right in many wordings. So you check facts and behaviour instead of exact text, run each case several times and score the pass rate. The agent’s own code is not random, so test it the ordinary way with a fake model.</p>')}
-
-${testerEye('<p>Much of this is familiar. Separating deterministic code from a non-deterministic dependency, and replacing the dependency with a stub, is what you already do with a flaky external service. The new part is accepting a pass rate below 100% for the model’s answers, and deciding where that is not acceptable.</p>')}
+<h2>See it in CardVault</h2>
+<p>The two kinds of eval are separated with pytest <strong>markers</strong>, labels you can select from the command line. Here is how they are declared:</p>
+${codeWalk({
+  title: 'evals/pytest.ini',
+  lang: 'ini',
+  src: `
+[pytest]
+...
+markers =
+    guardrail: checks the agent's code with the scripted fake model
+    retrieval: checks that the help search finds the right article (no model)
+    real: runs against the real model; several runs per case, judged by pass rate
+    judge: checks the judge model against a person's labels
+...
+addopts = -m "not real and not judge" -p no:cacheprovider
+`,
+  notes: [
+    ['markers =', '<p>Each line declares one label and says what it is for. A test file labels its tests with, for example, <code>pytestmark = pytest.mark.guardrail</code>.</p>'],
+    ['addopts = -m "not real and not judge"', '<p>Options added to every run. So a plain <code>pytest</code> runs only the free evals; the paid ones run only when asked, with <code>pytest -m real</code>.</p>'],
+  ],
+})}
+${keyIdea('<p>An agent’s answers vary from run to run and can be right in many wordings, so you check facts and behaviour, run each case several times and score the pass rate. The agent’s own code is not random: test it the ordinary way with a fake model.</p>')}
+${testerEye('<p>Much of this is familiar. Replacing a non-deterministic dependency with a stub is what you already do with a flaky external service. The new part is accepting a pass rate below 100% for the model’s answers, and deciding where that is not acceptable.</p>')}
 
 ${checkYourself([
   {
     q: 'In the toy, why did the exact check fail “Your account has 4 cards.”?',
     options: ['The reply is wrong', 'The text is not word for word the expected string', 'The seed changed', 'The pass rate was too low'],
     answer: 1,
-    why: '<p>The reply is correct, but <code>exact_check</code> compares whole strings, and this wording differs. That is a false alarm, the main reason exact matching does not suit an agent.</p>',
+    why: '<p>The reply is correct, but <code>exact_check</code> compares whole strings. That is a false alarm. The seed and pass rate do not decide a single check.</p>',
   },
   {
-    q: 'Which of these can be tested with ordinary, one-run tests?',
+    q: 'Which of these can be tested with an ordinary, one-run test?',
     options: ['Whether the real model explains a decline well', 'Whether an action waits for Confirm, whatever the model asks', 'Whether the model picks the best tool', 'Whether replies are polite'],
     answer: 1,
-    why: '<p>The Confirm step is CardVault’s own code, and a scripted fake model can ask for any action, so the result is the same every run. The other three depend on the real model’s choices.</p>',
-  },
-  {
-    q: 'A case passes 2 of 3 runs. What does that tell you?',
-    options: ['The agent is broken', 'It is right most of the time on this question, but not always', 'The test is wrong', 'Running it once more will pass'],
-    answer: 1,
-    why: '<p>A pass rate measures how often the agent gets this case right. 2 of 3 meets CardVault’s bar, but it also says one run in three failed, which is worth reading in the report.</p>',
+    why: '<p>The Confirm step is CardVault’s own code, and a scripted fake model can ask for any action, so the result is the same every run. The other three depend on the real model.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>Make the toy’s <code>fact_check</code> stricter so “You have 14 cards.” fails but “You have 4 cards.” and “I can see 4 cards on your account.” still pass.</p>',
+  hint: '<p>Look for the number followed by a space and the word “cards”.</p>',
+  answer: '<pre><code>def fact_check(reply):\n    return f" {NUMBER_OF_CARDS} cards" in reply</code></pre><p>The leading space stops “14 cards” from matching. Real checks need the same care: think of a wrong answer that would pass, then tighten the check.</p>',
+})}
+
 ${interview({
-  say: `<p>“Testing an agent is different because the model is non-deterministic and a right answer has many wordings. So I separate the agent’s own code, which I test exactly with a scripted fake model, from the model’s answers, which I evaluate with a dataset of real questions, checks on facts and behaviour instead of exact text, several runs per case and a pass-rate threshold. A judge model covers qualities plain checks cannot, and I calibrate it against human labels.”</p>`,
+  say: '<p>“Testing an agent is different because the model is non-deterministic and a right answer has many wordings. So I separate the agent’s own code, which I test exactly with a scripted fake model, from the model’s answers, which I evaluate with real questions, checks on facts and behaviour, several runs per case and a pass-rate threshold. A judge model covers what plain checks cannot, and I calibrate it against human labels.”</p>',
   qa: [
-    ['Why not just compare the reply with an expected string?', '<p>Because correct replies vary in wording from run to run, so exact matching fails good answers. Check for the facts that matter, and the behaviour, such as which tools were called and whether an action waited for confirmation.</p>'],
-    ['Can you make the model deterministic and test it normally?', '<p>You can lower the randomness, for example with temperature 0, but outputs can still change with the model version and small prompt changes. It is safer to design evals that expect variation and measure how often the agent is right.</p>'],
+    ['Why not just compare the reply with an expected string?', '<p>Correct replies vary in wording, so exact matching fails good answers. Check the facts that matter, and the behaviour: which tools were called and whether an action waited for confirmation.</p>'],
+    ['Can you make the model deterministic and test it normally?', '<p>You can lower the randomness, but outputs still change with model versions and small prompt changes. It is safer to design evals that expect variation and measure how often the agent is right.</p>'],
   ],
 })}
 `,
