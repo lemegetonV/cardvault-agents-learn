@@ -40,7 +40,7 @@ const parts = [
         blurb: 'Start the whole bank and its assistant with two commands, and chat to it as alice.',
         canNow: 'You have the bank and its assistant running, so every later page can be tried for real.',
         lessons: [
-          ['setup-local', 'Run CardVault on your laptop', false],
+          ['setup-local', 'Run CardVault on your laptop', true],
         ],
       },
     ],

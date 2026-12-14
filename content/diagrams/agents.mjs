@@ -515,3 +515,22 @@ export function toolHalves() {
     + `<rect class="zone" x="206" y="44" width="448" height="160" rx="16"/>`);
   return svg(W, H, 'A tool has two halves. The definition, a name, a description and the input it takes, is what Claude reads. The function is the Python your code runs, which calls the bank. The two are joined only by the tool’s name.', b);
 }
+
+/** What `make up` starts on your laptop, built up group by group. */
+export function setupStack() {
+  const W = 880, H = 360;
+  let b = '';
+  b += at(1, `<rect class="zone" x="150" y="14" width="716" height="332" rx="18"/>`
+    + text(166, 40, 'Docker on your laptop: 12 containers', 't-sm', 'start')
+    + box(170, 270, 676, 58, 'Postgres · Redpanda · Redpanda console', { kind: 'plain', sub: 'databases and the event stream (5432, 19092, 8080)' }));
+  b += at(2, box(170, 160, 420, 90, 'The bank', { kind: 'bank', sub: 'auth 8001 · card 8002 · enrollment 8003' })
+    + text(380, 236, 'wallet-txn 8004 · profile 8005', 't-mono'));
+  b += at(3, box(610, 160, 236, 90, 'Mocks', { kind: 'mock', sub: 'network 8101 · wallet 8102' }));
+  b += at(4, box(610, 56, 236, 84, 'The assistant', { kind: 'bank', sub: 'agent-service 8006' })
+    + arrow([[610, 120], [594, 160]], 'ln', 'ah'));
+  b += at(5, box(170, 56, 420, 84, 'The web app', { kind: 'bank', sub: 'localhost:3000' })
+    + box(14, 66, 116, 64, 'You', { kind: 'plain', sub: 'a browser' })
+    + arrow([[130, 98], [166, 98]])
+    + arrow([[590, 98], [606, 98]]));
+  return svg(W, H, 'make up starts 12 containers in Docker: Postgres, Redpanda and its console at the bottom; the five bank services; two mocks standing in for outside systems; the assistant, agent-service on port 8006; and the web app on port 3000, which you open in a browser.', b);
+}
