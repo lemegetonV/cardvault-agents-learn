@@ -63,7 +63,8 @@ ${reveal('Why did you need an agent, and not one model call?', '<p>Because the a
 ${reveal('Why LangGraph, when you wrote the first loop by hand?', '<p>The hand-written loop showed the mechanics: call the model, run the tool it asks for, repeat. LangGraph added what was tedious to build well: pausing for Confirm with an interrupt, saving each conversation in Postgres, and resuming it later. The cost is a framework to learn and a layer between you and the model call.</p>', 'solution')}
 ${reveal('What stops the agent touching another customer’s data?', '<p>Code, not the prompt. Every tool call forwards the signed-in customer’s own token to the bank’s APIs, so the bank refuses any card that is not theirs. The prompt rules help the model behave, but the token is the guarantee.</p>', 'solution')}
 ${reveal('What was the hardest bug?', '<p>The judge failing correct answers. It scored a right “you have 4 cards” reply at 0.10 as fabricated, because it could not see what the tools returned. Passing the agent’s lookups to the judge as context fixed it, and the score rose to 0.90.</p>', 'solution')}
-${reveal('What would you do next?', '<p>Put it on the staging server with cost limits: a monthly spend cap on the API key and a per-customer budget, so one busy user cannot run up the bill. That step is planned and not built yet.</p>', 'solution')}
+${reveal('How did you put it in front of real users?', '<p>On a public stage server with two cost limits: 30 turns per customer a day, checked before each new message, and a $10 monthly spend limit on the API key’s workspace, which the provider enforces even if our code has a bug. The first real turn there cost $0.000557.</p>', 'solution')}
+${reveal('What would you do next?', '<p>Grow the golden dataset from real stage conversations, and run the paid evals on a schedule, so a model or prompt change is caught within a day. Say what you would do and why, and be honest that it is not built yet.</p>', 'solution')}
 ${mixUp('<p>“The interviewer wants the full architecture.” Not in the first answer. Two minutes that cover problem, design, safety, evals and a result let the interviewer choose where to go deeper. A ten-minute tour leaves no room for their questions.</p>')}
 ${keyIdea('<p>Tell the agent as a problem, a design, a risk and a result. Name the libraries once, then spend your time on what you protected and how you measured it.</p>')}
 ${testerEye('<p>Your testing background is the strongest part of this answer. Many agent builders can describe a loop; fewer can say how they know it works, with pass rates, a calibrated judge and attacks they ran on purpose.</p>')}
@@ -82,21 +83,21 @@ ${checkYourself([
     why: '<p>A prompt can be talked around and training is not a guarantee. Reviewing by hand does not scale. The token is enforced by the bank’s APIs whatever the model asks for.</p>',
   },
   {
-    q: 'You have not built the cost limits yet. How should you mention them?',
-    options: ['Say they are done, to sound complete', 'Leave them out entirely', 'Name them as the next step and say they are not built yet', 'Say cost does not matter for agents'],
+    q: 'You plan to run the paid evals on a schedule but have not built it. How should you mention it?',
+    options: ['Say it is done, to sound complete', 'Leave it out entirely', 'Name it as the next step and say it is not built yet', 'Say scheduled evals do not matter'],
     answer: 2,
-    why: '<p>Claiming unbuilt work falls apart at the first follow-up. Leaving it out misses a chance to show you think about cost. Saying what is next, honestly, shows you know the gap.</p>',
+    why: '<p>Claiming unbuilt work falls apart at the first follow-up. Leaving it out misses a chance to show you think ahead. Saying what is next, honestly, shows you know the gap.</p>',
   },
 ])}
 
 ${doIt({
   task: '<p>Write your own two-minute answer in five parts, in your own words, for CardVault’s assistant. Then run it through <code>toys/answer_check.py</code>. Finally, say it aloud with a timer: aim for under two and a half minutes.</p>',
   hint: '<p>Start from the table above, one or two sentences per row. Put at least one real number in the “how you know” or “result” part.</p>',
-  answer: '<p>One version: “I built a support assistant for a bank’s card customers. It answers questions about their cards, wallet and purchases, and can remove a card from the wallet or report it lost. Claude Haiku runs in a LangGraph loop with seven tools; the tools call the bank’s APIs with the customer’s own login, and any change waits for the customer to press Confirm. I test it in layers: guardrail evals with a scripted fake model on every pull request, a golden dataset of 13 questions run three times each against the real model, a calibrated judge, and a red-team of 100 attacks. It passed 39 of 39 golden runs. Next I would add a spend cap and a per-customer budget.” The toy prints <code>missing: nothing</code> for it.</p>',
+  answer: '<p>One version: “I built a support assistant for a bank’s card customers. It answers questions about their cards, wallet and purchases, and can remove a card from the wallet or report it lost. Claude Haiku runs in a LangGraph loop with seven tools; the tools call the bank’s APIs with the customer’s own login, and any change waits for the customer to press Confirm. I test it in layers: guardrail evals with a scripted fake model on every pull request, a golden dataset of 13 questions run three times each against the real model, a calibrated judge, and a red-team of 100 attacks. It passed 39 of 39 golden runs, and it runs on a public stage server with 30 turns per customer a day and a $10 monthly spend limit.” The toy prints <code>missing: nothing</code> for it.</p>',
 })}
 
 ${interview({
-  say: '<p>“I built a support assistant for a bank’s card customers. Claude runs in a LangGraph loop with seven tools that read the customer’s data through their own login, and any change waits for them to press Confirm. I measure it in layers: free guardrail tests on every pull request, 13 golden questions run three times each, a calibrated judge and a red-team. It passed 39 of 39 golden runs; a spend cap is the next step.”</p>',
+  say: '<p>“I built a support assistant for a bank’s card customers. Claude runs in a LangGraph loop with seven tools that read the customer’s data through their own login, and any change waits for them to press Confirm. I measure it in layers: free guardrail tests on every pull request, 13 golden questions run three times each, a calibrated judge and a red-team. It passed 39 of 39 golden runs, and it runs on stage with a daily turn limit per customer and a monthly spend limit.”</p>',
   qa: [
     ['What did evals catch that you would have missed?', '<p>A reply that sounded helpful but asked “would you like me to report it lost?” in words instead of offering the action for Confirm. A person reading it would have passed it. The golden case expected the action and failed all three runs; a one-line prompt rule fixed it.</p>'],
     ['What would you change if you started again?', '<p>Write the golden dataset earlier. In CardVault it came after the tools, safety and help search were built, and its first full run found two prompt gaps (11 of 13 cases passed). A small dataset from the first week would have shown them sooner.</p>'],
