@@ -1,6 +1,10 @@
 import { terminal, code, table, shot, keyIdea, interview, checkYourself } from '../../src/components.mjs';
 import { walk, w, predict, doIt } from '../../src/blocks.mjs';
 import { setupStack } from '../diagrams/agents.mjs';
+import { existsSync } from 'node:fs';
+
+// The screenshot arrives from a Mac; until it is in content/images, the page describes it in words.
+const hasShot = existsSync(new URL('../images/setup-chat.png', import.meta.url));
 
 export default {
   minutes: 9,
@@ -8,7 +12,7 @@ export default {
   body: `
 <h2>Where you will end up</h2>
 <p>At the end of this page you will have this on your screen: CardVault’s web app, signed in as alice, with the support assistant open in the corner and answering you.</p>
-${shot({ src: 'setup-chat.png', alt: 'The CardVault web app signed in as alice: her wallet shows a credit card ending 4417 and a debit card ending 2045 as enrolled, two more cards not added, and the support assistant panel open with its greeting, alice saying Hi and the reply Hello from the fake model.', caption: 'A real screenshot from a laptop running CardVault. The reply comes from the fake model, so no API key was needed.' })}
+${hasShot ? shot({ src: 'setup-chat.png', alt: 'The CardVault web app signed in as alice: her wallet shows a credit card ending 4417 and a debit card ending 2045 as enrolled, two more cards not added, and the support assistant panel open with its greeting, alice saying Hi and the reply Hello from the fake model.', caption: 'A real screenshot from a laptop running CardVault. The reply comes from the fake model, so no API key was needed.' }) : '<p class="after">CardVault’s web app signed in as alice: her wallet cards, and the support assistant panel open in the corner with its greeting, alice saying “Hi” and the assistant answering.</p>'}
 
 <h2>What you need first</h2>
 <p>Four tools. Check each one in a terminal; any recent version works. These are the versions on the laptop used for this page:</p>
