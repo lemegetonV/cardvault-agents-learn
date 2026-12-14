@@ -1,63 +1,61 @@
-import { code, lines, terminal, figure, keyIdea, mixUp, pyNote, testerEye, checkYourself, interview } from '../../src/components.mjs';
+import { code, keyIdea, mixUp, pyNote, testerEye, checkYourself, interview } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { meaningMap } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 11,
-  lede: 'The keyword search in the last lesson failed because customers and authors use different words for the same thing. An embedding fixes that by turning text into numbers that capture its meaning, so “top-up card” lands next to “prepaid card”. This lesson shows embeddings in a tiny toy, then where CardVault keeps them: in Postgres, with the pgvector extension.',
-  youWill: 'You will be able to explain what an embedding is, how similarity between two of them is measured, and how CardVault stores and searches them with pgvector.',
+  minutes: 9,
+  lede: 'Keyword search missed “top-up card” because it compared spelling instead of meaning. An embedding fixes that by turning text into a list of numbers that places similar meanings close together. Try cosine similarity in plain Python, run CardVault’s local embedding model, and see how pgvector searches those numbers in Postgres.',
   body: `
-<h2>What an embedding is</h2>
-<p>An <strong>embedding model</strong> reads a piece of text and returns a fixed-length list of numbers, called a <strong>vector</strong>. The model you use in CardVault returns 384 numbers for any text, short or long. On its own, a single number means nothing you could name. What matters is how vectors compare: the model was trained so that texts with similar meaning get vectors that point in similar directions.</p>
-${figure({ svg: meaningMap(), narrow: true, caption: 'A sketch in two dimensions. Real embeddings have 384, but the idea is the same: similar meaning, nearby points.' })}
-<p>An embedding model is much smaller than a chat model like Claude. It does not write anything; it only turns text into vectors. CardVault’s runs on an ordinary CPU inside the agent service, with no API key and no network once it is downloaded.</p>
+<h2>A moment in the chat</h2>
+<p>alice uses her own everyday words, never the word “prepaid”. Press <b>Next message</b>.</p>
+${chat([
+  ['you', 'Can a top-up card go in my wallet?'],
+  ['tool', 'search_help_articles', '{"query": "Can a top-up card go in my wallet?"}', 'Top match: prepaid-cards (meaning match, zero word overlap on "top-up")'],
+  ['bot', 'No, prepaid cards cannot be added to the checkout wallet. Only credit and debit cards are supported. Source: Prepaid cards and the wallet'],
+], { play: true, caption: 'With embeddings, “top-up card” lands beside “prepaid card” even though the spellings share nothing.' })}
+<p>An <strong>embedding model</strong> reads text and returns a fixed-length list of numbers called an ${w('embedding')} (or <strong>vector</strong>). CardVault’s model returns <strong>384 numbers</strong> for every text. A single number has no human label; what matters is direction. Texts with similar meanings point in similar directions.</p>
 
-<h2>Toy first: the same three articles, by meaning</h2>
-<p>This toy uses <code>fastembed</code>, the same library and model as CardVault. Install it with <code>pip install fastembed</code>; the first run downloads the model, about 65 MB.</p>
-${code({ title: 'toys/embeddings.py', src: `
-from fastembed import TextEmbedding
+<h2>The idea in one picture</h2>
+<p>Press <b>Start</b> to place three help articles on a 2-D sketch, then see where two customer questions land.</p>
+${walk({
+  id: 'meaning-map',
+  svg: meaningMap(),
+  steps: [
+    { title: 'Place the articles', note: 'Each help article becomes a point. Different topics sit far apart.' },
+    { title: 'Place the questions', note: 'Each question becomes a point with the same model. “Top-up card” lands next to prepaid cards, and “logged out” lands next to sessions.' },
+  ],
+  caption: 'A 2-D sketch of 384-number vectors: close together means similar meaning.',
+})}
+<p>An embedding model is tiny compared with Claude. It never writes replies. CardVault’s model (<code>BAAI/bge-small-en-v1.5</code>, about 65 MB) runs locally on CPU inside <code>agent-service</code> with no API key.</p>
 
-articles = {
-    "prepaid-cards": "Prepaid cards cannot be added to the checkout wallet. Only credit and debit cards.",
-    "reporting-a-card-lost": "Report a lost or stolen card on the Cards page. It is blocked at once.",
-    "session-timeout": "A session lasts 15 minutes. You are signed out if you do nothing.",
-}
-
-model = TextEmbedding("BAAI/bge-small-en-v1.5")
-
-
-def embed(text):
-    return list(model.embed([text]))[0]  # a numpy array of 384 numbers
-
-
-def similarity(a, b):
-    # Cosine similarity. These vectors have length 1, so it is just the dot product:
-    # multiply the numbers pair by pair and add them up.
-    return float(sum(x * y for x, y in zip(a, b)))
-
-
-vectors = {article_id: embed(text) for article_id, text in articles.items()}
-
-vector = embed("Can a top-up card go in my wallet?")
-print(len(vector), [round(float(n), 3) for n in vector[:4]])
-for question in ["Can a top-up card go in my wallet?", "Why was I logged out?"]:
-    q = embed(question)
-    scores = {article_id: round(similarity(q, v), 3) for article_id, v in vectors.items()}
-    print(question, sorted(scores.items(), key=lambda pair: pair[1], reverse=True))
-` })}
-${terminal([['python embeddings.py', `384 [-0.062, -0.067, -0.027, 0.002]
+<h2>Try it small</h2>
+<p>Real embeddings have <strong>384 numbers</strong>. To see the maths clearly in your browser, <code>toys/rag_vectors.py</code> uses hand-made 3-number vectors for four short help texts and one question. One new Python built-in appears: <code>zip(a, b)</code> pairs up matching items from two lists (first with first, second with second).</p>
+${runPy({
+  file: 'rag_vectors.py',
+  output: `Can a top-up card go in my wallet?
+0.991  Prepaid cards cannot go in the wallet.
+0.982  Add a credit or debit card in Wallet.
+0.185  A session ends after 15 idle minutes.
+0.165  Report a lost card on the Cards page.`,
+  task: '<p>Change <code>q_vec</code> to <code>[0.05, 0.90, 0.05]</code> (a question about a lost card) and press <b>Run</b>. Watch “Report a lost card on the Cards page.” jump to first place.</p>',
+})}
+${pyNote('<p><strong>Cosine similarity</strong> measures the angle between two vectors: <code>1.0</code> means the exact same direction, near <code>0</code> means unrelated. Because <code>cosine()</code> divides by both lengths (<code>math.sqrt</code>), scaling a vector up does not change its angle. Many real models already return length-1 vectors, so cosine similarity simplifies to the dot product alone. <strong>Cosine distance</strong> is <code>1 − cosine similarity</code>, where smaller is closer.</p>', 'Maths note')}
+${predict('In `toys/rag_vectors.py`, suppose you multiply every number in `q_vec` by 10 (`[9.0, 0.5, 1.2]`). How do the scores change?', '<p>They do <b>not</b> change at all. Cosine similarity compares direction, not length, so dividing by <code>len_a</code> cancels the factor of 10.</p>')}
+<p>Now compare that 3-number toy with CardVault’s real 384-number model in <code>toys/embeddings.py</code> (using <code>fastembed</code>, which runs on your laptop rather than in the browser). Notice the dictionary comprehension <code>{k: v for …}</code>, the dictionary version of list comprehensions from <a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>:</p>
+${runPy({
+  file: 'embeddings.py',
+  output: `384 [-0.062, -0.067, -0.027, 0.002]
 Can a top-up card go in my wallet? [('prepaid-cards', 0.74), ('reporting-a-card-lost', 0.651), ('session-timeout', 0.484)]
-Why was I logged out? [('session-timeout', 0.645), ('reporting-a-card-lost', 0.596), ('prepaid-cards', 0.525)]`]], 'Terminal (real output)')}
-${lines([
-  ['model.embed([text])', '<p>Takes a <em>list</em> of texts and gives back one vector per text. <code>list(…)[0]</code> takes the first (and only) one.</p>'],
-  ['sum(x * y for x, y in zip(a, b))', '<p><code>zip</code> pairs the two vectors’ numbers up: first with first, second with second. Each pair is multiplied and the 384 products are added. That total is the similarity.</p>'],
-  ['{article_id: embed(text) for … in articles.items()}', '<p>A <strong>dictionary comprehension</strong>: builds a new dictionary in one line, here article id to vector. It is the dictionary version of the list comprehensions from the Python lessons.</p>'],
-])}
-<p>The top-up question now finds the prepaid article first, with no shared words, and the logged-out question finds the session article on meaning rather than on the word “out”. Notice the scores: the right article wins, but by less than you might expect (0.74 against 0.651). Similarity scores are relative. That matters in the next lesson.</p>
-${pyNote('<p><strong>Cosine similarity</strong> measures the angle between two vectors: 1 means the same direction (same meaning), around 0 means unrelated. Many embedding models, this one included, return vectors of length 1, and then the cosine is simply the dot product computed above. Distance is the opposite view: <em>cosine distance</em> = 1 − cosine similarity, so smaller is closer.</p>', 'Maths note')}
+Why was I logged out? [('session-timeout', 0.645), ('reporting-a-card-lost', 0.596), ('prepaid-cards', 0.525)]`,
+  local: 'Runs on your laptop: pip install fastembed, then python3 toys/embeddings.py',
+})}
+<p>Both questions now put the right article first with zero keyword tricks. Notice the gap is modest (<code>0.74</code> vs <code>0.651</code>): scores are relative, which becomes crucial in <a href="/learn/rag-chunks-and-search/">Chunking and search</a>.</p>
 
-<h2>Where CardVault keeps the vectors: pgvector</h2>
-<p>CardVault splits its 26 articles into 74 sections and embeds each one. Those vectors need to live somewhere searchable. Specialised “vector databases” exist, but CardVault already runs Postgres, and <strong>pgvector</strong> is an extension that teaches Postgres a <code>vector</code> column type and distance operators. One database for everything, searched with ordinary SQL.</p>
-${code({ title: 'app/services/agent/models.py', src: `
+<h2>See it in CardVault</h2>
+<p>CardVault stores its 74 embedded sections inside Postgres using <strong>pgvector</strong>, an extension that adds a <code>vector</code> column type and distance operators. Click the numbered stops.</p>
+${codeWalk({
+  title: 'app/services/agent/models.py',
+  src: `
 EMBEDDING_SIZE = 384  # numbers per vector for the embedding model in help_articles.py
 
 help_chunks = sa.Table(
@@ -70,20 +68,28 @@ help_chunks = sa.Table(
     sa.Column("text", sa.Text, nullable=False),
     sa.Column("embedding", Vector(EMBEDDING_SIZE), nullable=False),
 )
-` })}
-${lines([
-  ['Vector(EMBEDDING_SIZE)', '<p>The column type from the <code>pgvector</code> Python package. Postgres stores exactly 384 numbers per row and refuses any other length, so a vector from a different model cannot sneak in.</p>'],
-  ['"text", "title", "section"', '<p>The words themselves are stored next to the vector, because the model needs to read the text; the vector is only for finding it.</p>'],
-])}
-<p>The migration turns the extension on and adds the table. Note the comment about indexes:</p>
-${code({ title: 'app/services/agent/migrations/versions/0003_help_chunks.py', src: `
+`,
+  notes: [
+    ['EMBEDDING_SIZE = 384', '<p>Fixed length matching <code>BAAI/bge-small-en-v1.5</code>. Postgres refuses any vector of another length, preventing mixed models.</p>'],
+    ['sa.Column("text",', '<p>The plain words live beside the vector. Vectors cannot be turned back into text; Claude needs the stored words to answer.</p>'],
+    ['Vector(EMBEDDING_SIZE)', '<p>The column type from the <code>pgvector</code> Python package.</p>'],
+  ],
+})}
+${codeWalk({
+  title: 'app/services/agent/migrations/versions/0003_help_chunks.py',
+  src: `
     op.execute("CREATE EXTENSION IF NOT EXISTS vector")
 ...
         # No vector index: an exact scan of about 75 rows is faster than any index. An HNSW
         # index (vector_cosine_ops) pays off at thousands of rows.
         sa.Column("embedding", Vector(384), nullable=False),
-` })}
-<p>Here is the table in the running database, and a nearest-neighbour search written by hand in SQL. <code>&lt;=&gt;</code> is pgvector’s cosine distance operator; this query asks which sections are closest to the “Can I add a prepaid card?” section:</p>
+`,
+  notes: [
+    ['CREATE EXTENSION IF NOT EXISTS vector', '<p>Turns pgvector on inside the agent database before creating the table.</p>'],
+    ['No vector index:', '<p>With 74 rows, scanning every row exactly is faster than maintaining an approximate index like HNSW, which pays off at thousands of rows.</p>'],
+  ],
+})}
+<p>In SQL, <code>&lt;=&gt;</code> is pgvector’s cosine distance operator. Here is a real nearest-neighbour query on a local CardVault database:</p>
 ${code({ title: 'psql, in the agent database (real output, local CardVault)', lang: 'text', src: `
 agent=# SELECT article_id, section, vector_dims(embedding) AS numbers FROM help_chunks ORDER BY chunk_id LIMIT 3;
   article_id   |        section         | numbers
@@ -102,39 +108,42 @@ agent=# SELECT b.article_id, b.section, round((1 - (a.embedding <=> b.embedding)
  prepaid-cards            | Using a prepaid card              | 0.852
  which-cards-can-be-added | Seeing why a card cannot be added | 0.791
 ` })}
-<p>The section is closest to itself (score 1.000, as it should be), then to the general wallet rules and the rest of the prepaid article. That is the whole search: order by distance, take the first few.</p>
-${mixUp('<p>“A vector database is a different kind of database you must add.” Often it is not. For a few thousand documents, Postgres with pgvector is plenty, and your text, metadata and vectors stay in one place you already back up. Dedicated vector databases earn their place at much larger scale. An index such as HNSW makes search approximate but fast; with 74 rows, an exact scan is faster still, which is why CardVault has none.</p>')}
-
-${keyIdea('<p>An embedding turns text into a vector of numbers so that similar meanings sit close together; cosine similarity measures how close. CardVault embeds each help section with a small local model and stores text and vector side by side in Postgres, where pgvector’s <code>&lt;=&gt;</code> operator finds the nearest sections with plain SQL.</p>')}
-
-${testerEye('<p>Embeddings are deterministic: the same text and model give the same vector every time, so search results can be checked exactly in ordinary tests. Change the model, though, and every vector and score changes, so pin the model name and re-run your retrieval checks when you change it.</p>')}
+${mixUp('<p>“You must add a specialised vector database for RAG.” Often you do not. When you already run Postgres and have hundreds or thousands of chunks, pgvector keeps text, metadata and vectors in one database with ordinary backups and SQL. Dedicated vector databases earn their keep at much larger scale.</p>')}
+${keyIdea('<p>An embedding turns text into a 384-number vector so similar meanings point in similar directions. Storing text and vector side by side in Postgres lets pgvector’s <code>&lt;=&gt;</code> operator find the nearest sections with plain SQL.</p>')}
+${testerEye('<p>Embeddings are deterministic: the same text and model always produce the exact same vector, so retrieval tests are repeatable. If you change the embedding model, every stored vector and score shifts, so pin the model name and re-run retrieval checks.</p>')}
 
 ${checkYourself([
   {
     q: 'Two texts have a cosine similarity of 0.95. What does that tell you?',
-    options: ['They share 95% of their words', 'Their meanings are very close, according to this model', 'One is 95% as long as the other', 'They are in the same database row'],
+    options: ['They share 95% of their words', 'Their meanings are very close according to this embedding model', 'One text is 95% as long as the other', 'They live in the same database row'],
     answer: 1,
-    why: '<p>Similarity compares the directions of the two vectors, which the model learned to align for similar meanings. It says nothing directly about shared words or length.</p>',
+    why: '<p>Cosine similarity compares vector directions, which reflect learned meaning rather than shared spelling or text length, and has nothing to do with database storage.</p>',
   },
   {
-    q: 'In pgvector, which comes first with ORDER BY embedding <=> query?',
-    options: ['The least similar section', 'The closest section, because <=> is a distance and smaller is closer', 'A random section', 'The newest section'],
+    q: 'In pgvector, which row comes first with `ORDER BY embedding <=> query`?',
+    options: ['The least similar section', 'The closest section, because `<=>` returns cosine distance where smaller is closer', 'A random section', 'The newest section'],
     answer: 1,
-    why: '<p><code>&lt;=&gt;</code> returns cosine distance (1 − similarity). Ordering by it ascending puts the smallest distance, the closest meaning, first.</p>',
+    why: '<p><code>&lt;=&gt;</code> is cosine distance (<code>1 − similarity</code>), so sorting ascending puts the smallest distance (closest meaning) first. The other options ignore how distance sorting works.</p>',
   },
   {
-    q: 'Why does help_chunks store the section text as well as the vector?',
-    options: ['To make the table bigger', 'The vector finds the section, but the model needs the words to answer', 'Postgres needs text to index vectors', 'It does not'],
+    q: 'Why does `help_chunks` store the section `text` alongside `embedding`?',
+    options: ['To make the table larger', 'You cannot reconstruct words from a vector, and Claude needs the text to answer', 'Postgres requires text to store vectors', 'It stores only the vector, not the text'],
     answer: 1,
-    why: '<p>You cannot turn a vector back into text. The search uses vectors; what goes to the model is the stored text.</p>',
+    why: '<p>Vectors find the nearest rows, while the stored text is what gets sent to Claude. Postgres does not require text alongside vectors, and the table clearly has a <code>text</code> column.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>In <code>toys/rag_vectors.py</code>, change the <code>print</code> loop so it prints <b>cosine distance</b> (<code>1 - score</code>) alongside similarity, and verify that the best match has the <i>smallest</i> distance.</p>',
+  hint: '<p>Compute <code>dist = 1 - score</code> inside the final <code>for</code> loop and include <code>{dist:.3f}</code> in the f-string.</p>',
+  answer: '<pre><code>for score, text in sorted(scores, reverse=True):\n    print(f"sim={score:.3f}  dist={1 - score:.3f}  {text}")</code></pre><p>The top result prints <code>sim=0.991  dist=0.009</code>, matching how pgvector’s <code>ORDER BY embedding &lt;=&gt; query</code> puts the smallest distance first.</p>',
+})}
+
 ${interview({
-  say: `<p>“We embed each help-article section with a small local model, 384 dimensions, and store the text and vector together in Postgres with pgvector. A search embeds the question the same way and orders by cosine distance. At our size an exact scan is fine; we’d add an HNSW index at thousands of chunks.”</p>`,
+  say: '<p>“We embed each help-article section locally with a 384-dimension CPU model and store the text and vector together in Postgres with pgvector. Searching embeds the question the same way and orders by cosine distance. At 74 chunks an exact scan beats an index; we would add an HNSW index once we reach thousands of chunks.”</p>',
   qa: [
-    ['Why use pgvector rather than a dedicated vector database?', '<p>We already run Postgres, so text, metadata and vectors live in one place with transactions, backups and SQL filters. A dedicated vector database makes sense at much larger scale or when you need its specialised features.</p>'],
-    ['What happens if you change the embedding model?', '<p>All vectors must be recomputed, since vectors from different models are not comparable and may even have a different length. Retrieval quality must be re-measured too.</p>'],
+    ['Why choose pgvector instead of a dedicated vector database?', '<p>We already operate Postgres, so text, metadata and vectors share one transactional store, one backup pipeline and plain SQL filtering. Dedicated vector databases pay off at much larger scale or specialised workloads.</p>'],
+    ['What happens if you swap to a different embedding model?', '<p>Every stored vector must be recomputed because vectors from different models live in different spaces and may even have different lengths. You must also re-measure retrieval quality.</p>'],
   ],
 })}
 `,
