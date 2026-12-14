@@ -51,20 +51,19 @@ ${scripts}
 `;
 }
 
-/** The contents rail: every lesson of the current lesson's track, current one highlighted. */
+/** The contents rail: the course's parts and modules, the current module open and its page highlighted. */
 export function rail(currentId) {
   const t = tracks.find((x) => x.modules.some((m) => m.lessons.some(([id]) => id === currentId))) || tracks[0];
-  let n = 0;
-  const mods = t.modules.map((m, mi) => {
-    const items = m.lessons.map(([id, title, ready]) => {
-      n += 1;
-      const num = `<span class="n">${String(n).padStart(2, '0')}</span>`;
-      if (!ready) return `<li><span class="soon">${num}<span>${esc(title)} <em>soon</em></span></span></li>`;
-      return `<li><a href="${lessonUrl(id)}"${id === currentId ? ' aria-current="page"' : ''}>${num}<span>${esc(title)}</span></a></li>`;
+  return t.parts.map((p, pi) => {
+    const mods = p.modules.map((m) => {
+      const items = m.lessons.map(([id, title, ready]) => {
+        if (!ready) return `<li><span class="soon"><span>${esc(title)} <em>soon</em></span></span></li>`;
+        return `<li><a href="${lessonUrl(id)}"${id === currentId ? ' aria-current="page"' : ''}><span>${esc(title)}</span></a></li>`;
+      }).join('');
+      // Only the current lesson's module starts open, so the rail stays short.
+      const here = m.lessons.some(([id]) => id === currentId);
+      return `<details class="module"${here ? ' open' : ''}><summary class="module-title">${esc(m.title)}<span class="cnt">${m.lessons.length}</span></summary><ol>${items}</ol></details>`;
     }).join('');
-    // Only the current lesson's module starts open, so the rail stays short.
-    const here = m.lessons.some(([id]) => id === currentId);
-    return `<details class="module"${here ? ' open' : ''}><summary class="module-title"><span>M${mi + 1}</span>${esc(m.title)}</summary><ol>${items}</ol></details>`;
+    return `<div class="rail-part"><p class="rail-part-title"><span>Part ${pi + 1}</span>${esc(p.title)}</p>${mods}</div>`;
   }).join('');
-  return `<h2>${esc(t.title)}</h2>${mods}`;
 }

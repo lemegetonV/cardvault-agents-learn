@@ -114,7 +114,7 @@ const STEP1 = /\(step 1\)$/;
 const TOYS = new URL('../toys/', import.meta.url);
 const TOY_PATH = /^toys\/(\S+)/;
 
-function checkExcerpt(title, src) {
+export function checkExcerpt(title, src) {
   const toy = title.match(TOY_PATH);
   if (toy) return checkLines(new URL(toy[1], TOYS), title, src);
   const m = title.match(CODE_PATH);
@@ -214,9 +214,9 @@ export const buildContext = { lesson: null };
 export function interview({ say, qa = [] }) {
   if (buildContext.lesson) interviewLog.push({ lesson: buildContext.lesson, say, qa });
   const qs = qa.map(([q, a]) => `<details class="qa"><summary>${md(q)}</summary><div>${a}</div></details>`).join('');
-  return `<section class="interview"><p class="label">How to say it in an interview</p>`
-    + `<blockquote class="say">${say}</blockquote>`
-    + (qs ? `<p class="label sub">Questions you may get</p>${qs}` : '') + `</section>`;
+  return `<details class="interview"><summary><span class="label">Say it in an interview</span><span class="iv-hint">A short spoken answer and ${qa.length} likely question${qa.length === 1 ? '' : 's'}</span></summary>`
+    + `<div class="iv-body"><blockquote class="say">${say}</blockquote>`
+    + (qs ? `<p class="label sub">Questions you may get</p>${qs}` : '') + `</div></details>`;
 }
 
 export function highlight(src, lang) {

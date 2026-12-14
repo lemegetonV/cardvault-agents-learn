@@ -1,6 +1,7 @@
 // Diagrams for the course. Green is CardVault Bank (what we build and test), plain is the
 // model or the customer, gold is a model's tool request, red is a stop.
 import { svg, box, arrow, text } from '../../src/components.mjs';
+import { at } from '../../src/blocks.mjs';
 
 /** A model writes one piece of text at a time, adding each to what it has read. */
 export function nextToken() {
@@ -82,10 +83,12 @@ export function agentLoop() {
   b += arrow([[630, 160], [716, 160]]);
   b += text(672, 150, 'no', 't-sm');
   b += box(720, 130, 140, 60, 'Reply', { kind: 'plain', sub: 'the model’s text' });
-  b += arrow([[550, 200], [550, 256]], 'ln-stop', 'ah');
+  b += arrow([[550, 200], [550, 256]], 'ln-stop', 'ah-stop');
   b += box(450, 260, 200, 56, 'Stop: 8 tool calls', { kind: 'stop', sub: 'fixed “sorry” reply' });
   b += text(560, 232, 'safety limit', 't-sm t-muted', 'start');
-  return svg(W, H, 'The customer’s message goes to the model with the tools. If the model asks for tools, the code runs them, adds the results and calls the model again. When it answers with text, that is the reply. After 8 tool calls the loop stops with a fixed reply.', b);
+  b += arrow([[315, 200], [315, 256]], 'ln-stop', 'ah-stop');
+  b += box(230, 260, 170, 56, 'Refused', { kind: 'stop', sub: 'fixed polite reply' });
+  return svg(W, H, 'The customer’s message goes to the model with the tools. If the model asks for tools, the code runs them, adds the results and calls the model again. When it answers with text, that is the reply. If it refuses, or after 8 tool calls, the loop stops with a fixed reply.', b);
 }
 
 /** Where agent-service sits among the CardVault services. */
@@ -472,4 +475,62 @@ export function promptfooFlow() {
   b += box(20, 250, 250, 40, '87 / 87 passed', { kind: 'bank', cls: 't-md' });
   b += text(860, 270, 'gold = a Claude call', 't-sm t-muted', 'end');
   return svg(W, H, 'Promptfoo’s generated red team. The config describes the assistant and lists plugins and strategies. npm run generate asks Claude to write the attacks into redteam.yaml, which a person reads. npm run redteam sends each attack through provider.js to the assistant, signed in as alice and never confirming, and Claude grades every reply. On the real model all 87 passed.', b);
+}
+
+// ---------------------------------------------------------------- Step-through pictures (walk)
+
+/** Think, Act, Observe, built up one step at a time. */
+export function thinkActObserve() {
+  const W = 860, H = 370;
+  let b = '';
+  b += at(1, box(20, 16, 220, 52, 'alice asks', { kind: 'plain', sub: '“What can I spend?”' })
+    + arrow([[130, 68], [130, 126]]));
+  b += at(2, box(20, 130, 220, 76, 'Think', { kind: 'plain', sub: 'the model reads the chat' }));
+  b += at(3, arrow([[240, 150], [616, 84]], 'ln-event', 'ah-event')
+    + text(430, 104, 'tool request', 't-sm')
+    + box(620, 40, 220, 76, 'Act', { kind: 'bank', sub: 'your code runs the tool' }));
+  b += at(4, arrow([[730, 116], [730, 216]])
+    + text(744, 170, 'result', 't-sm', 'start')
+    + box(620, 220, 220, 76, 'Observe', { kind: 'bank', sub: 'result added to the chat' }));
+  b += at(5, arrow([[616, 258], [300, 258], [300, 190], [244, 190]], 'ln-mock', 'ah-mock')
+    + text(458, 248, 'think again', 't-sm'));
+  b += at(6, arrow([[130, 206], [130, 296]])
+    + text(142, 256, 'enough to answer', 't-sm', 'start')
+    + box(20, 300, 220, 56, 'Answer', { kind: 'plain', sub: 'alice sees the reply' }));
+  return svg(W, H, 'alice asks a question. Think: the model reads the chat. If it needs data it sends a tool request. Act: your code runs the tool. Observe: the result is added to the chat, and the model thinks again. When it has enough, it answers.', b);
+}
+
+/** The two halves of one tool: what the model reads, and what your code runs. */
+export function toolHalves() {
+  const W = 860, H = 250;
+  let b = '';
+  b += at(1, box(20, 90, 150, 70, 'Claude', { kind: 'mock', sub: 'reads it' })
+    + arrow([[216, 125], [174, 125]])
+    + box(220, 60, 180, 130, 'Definition', { kind: 'plain', sub: 'name · description · input' }));
+  b += at(2, box(460, 60, 180, 130, 'Function', { kind: 'bank', sub: 'Python that runs' })
+    + arrow([[640, 125], [686, 125]])
+    + box(690, 90, 150, 70, 'The bank', { kind: 'bank', sub: 'its APIs' }));
+  b += at(3, arrow([[400, 125], [456, 125]], 'ln-event', 'ah-event')
+    + text(430, 222, 'joined only by the tool’s name', 't-sm')
+    + `<rect class="zone" x="206" y="44" width="448" height="160" rx="16"/>`);
+  return svg(W, H, 'A tool has two halves. The definition, a name, a description and the input it takes, is what Claude reads. The function is the Python your code runs, which calls the bank. The two are joined only by the tool’s name.', b);
+}
+
+/** What `make up` starts on your laptop, built up group by group. */
+export function setupStack() {
+  const W = 880, H = 360;
+  let b = '';
+  b += at(1, `<rect class="zone" x="150" y="14" width="716" height="332" rx="18"/>`
+    + text(166, 40, 'Docker on your laptop: 12 containers', 't-sm', 'start')
+    + box(170, 270, 676, 58, 'Postgres · Redpanda · Redpanda console', { kind: 'plain', sub: 'databases and the event stream (5432, 19092, 8080)' }));
+  b += at(2, box(170, 160, 420, 90, 'The bank', { kind: 'bank', sub: 'auth 8001 · card 8002 · enrollment 8003' })
+    + text(380, 236, 'wallet-txn 8004 · profile 8005', 't-mono'));
+  b += at(3, box(610, 160, 236, 90, 'Mocks', { kind: 'mock', sub: 'network 8101 · wallet 8102' }));
+  b += at(4, box(610, 56, 236, 84, 'The assistant', { kind: 'bank', sub: 'agent-service 8006' })
+    + arrow([[610, 120], [594, 160]], 'ln', 'ah'));
+  b += at(5, box(170, 56, 420, 84, 'The web app', { kind: 'bank', sub: 'localhost:3000' })
+    + box(14, 66, 116, 64, 'You', { kind: 'plain', sub: 'a browser' })
+    + arrow([[130, 98], [166, 98]])
+    + arrow([[590, 98], [606, 98]]));
+  return svg(W, H, 'make up starts 12 containers in Docker: Postgres, Redpanda and its console at the bottom; the five bank services; two mocks standing in for outside systems; the assistant, agent-service on port 8006; and the web app on port 3000, which you open in a browser.', b);
 }

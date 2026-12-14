@@ -192,4 +192,166 @@
     document.addEventListener('keydown', onKey);
     document.body.appendChild(layer);
   });
+  // A moment in the chat: messages appear one at a time.
+  document.querySelectorAll('.chat.play').forEach((fig) => {
+    const items = [...fig.querySelectorAll('.chat-body > *')];
+    const next = fig.querySelector('[data-chat="next"]');
+    const all = fig.querySelector('[data-chat="all"]');
+    let shown = 1;
+    const update = () => {
+      items.forEach((el, i) => { el.hidden = i >= shown; });
+      const done = shown >= items.length;
+      next.disabled = done; all.disabled = done;
+      next.textContent = done ? 'That is the whole chat' : 'Next message';
+    };
+    next.addEventListener('click', () => { shown += 1; update(); items[shown - 1].classList.add('arrive'); });
+    all.addEventListener('click', () => { shown = items.length; update(); });
+    update();
+  });
+
+  // The idea in one picture: build a diagram one step at a time.
+  document.querySelectorAll('.walk').forEach((fig) => {
+    const steps = JSON.parse(fig.querySelector('.walk-data').textContent);
+    const parts = [...fig.querySelectorAll('.ws')];
+    const dots = [...fig.querySelectorAll('.walk-dots i')];
+    const note = fig.querySelector('.walk-note');
+    const next = fig.querySelector('[data-walk="next"]');
+    const prev = fig.querySelector('[data-walk="prev"]');
+    let at = 0; // 0 = everything shown, before Start
+    fig.classList.add('enhanced');
+    const show = () => {
+      fig.classList.toggle('active', at > 0);
+      parts.forEach((p) => {
+        const s = Number(p.dataset.s);
+        p.classList.toggle('later', at > 0 && s > at);
+        p.classList.toggle('now', at > 0 && s === at);
+      });
+      dots.forEach((d, i) => { d.className = at === 0 ? '' : i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''; });
+      if (at > 0) note.innerHTML = `<b>Step ${at} of ${steps.length} · ${steps[at - 1].title}</b>${steps[at - 1].note}`;
+      next.textContent = at === 0 ? 'Start' : at === steps.length ? 'Start again' : 'Next';
+      prev.disabled = at <= 1;
+    };
+    next.addEventListener('click', () => { at = at >= steps.length ? 1 : at + 1; show(); });
+    prev.addEventListener('click', () => { if (at > 1) { at -= 1; show(); } });
+    show();
+  });
+
+  // Try it small: run a toy in the page with Pyodide, loaded only when someone presses Run.
+  const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+  let pyReady = null;
+  const loadPython = () => {
+    if (!pyReady) {
+      pyReady = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = PYODIDE + 'pyodide.js';
+        s.onload = () => window.loadPyodide({ indexURL: PYODIDE }).then(resolve, reject);
+        s.onerror = () => reject(new Error('Python could not be downloaded.'));
+        document.head.appendChild(s);
+      });
+      pyReady.catch(() => { pyReady = null; });
+    }
+    return pyReady;
+  };
+  document.querySelectorAll('.runpy').forEach((box) => {
+    const run = box.querySelector('.rp-run');
+    const change = box.querySelector('.rp-change');
+    const reset = box.querySelector('.rp-reset');
+    const view = box.querySelector('.rp-view');
+    const edit = box.querySelector('.rp-edit');
+    const orig = box.querySelector('.rp-orig').value;
+    const status = box.querySelector('.rp-status');
+    const out = box.querySelector('.rp-out pre');
+    const outBox = box.querySelector('.rp-out');
+    run.disabled = false; change.disabled = false;
+    outBox.classList.add('empty');
+    out.textContent = 'Press Run to see what this program prints.';
+    const fit = () => { edit.style.height = 'auto'; edit.style.height = `${edit.scrollHeight + 4}px`; };
+    change.addEventListener('click', () => {
+      view.hidden = true; edit.hidden = false; change.hidden = true; reset.hidden = false;
+      fit(); edit.focus();
+    });
+    edit.addEventListener('input', fit);
+    edit.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); edit.setRangeText('    ', edit.selectionStart, edit.selectionEnd, 'end'); }
+    });
+    reset.addEventListener('click', () => { edit.value = orig; fit(); });
+    run.addEventListener('click', async () => {
+      run.disabled = true;
+      status.textContent = pyReady ? 'Running…' : 'Downloading Python, a few seconds the first time…';
+      try {
+        const py = await loadPython();
+        const lines = [];
+        py.setStdout({ batched: (t) => lines.push(t) });
+        py.setStderr({ batched: (t) => lines.push(t) });
+        const ns = py.globals.get('dict')();
+        outBox.classList.remove('empty', 'error');
+        try {
+          await py.runPythonAsync(edit.hidden ? orig : edit.value, { globals: ns });
+        } catch (err) {
+          const msg = String(err.message || err).trim().split('\n');
+          // Keep the useful end of the traceback: the line in the reader's code and the error.
+          const start = msg.findIndex((l) => l.includes('File "<exec>"'));
+          lines.push((start >= 0 ? msg.slice(start) : msg.slice(-3)).join('\n'));
+          outBox.classList.add('error');
+        } finally { ns.destroy(); }
+        out.textContent = lines.join('\n') || '(the program printed nothing)';
+        status.textContent = outBox.classList.contains('error') ? 'Python stopped with an error. Read the last line.' : 'Done. Change something and run it again.';
+      } catch (err) {
+        status.textContent = `${err.message} Download the file and run it with python3 instead.`;
+      }
+      run.disabled = false;
+    });
+  });
+
+  // See it in CardVault: step through the numbered lines of real code.
+  document.querySelectorAll('.codewalk').forEach((box) => {
+    const notes = [...box.querySelectorAll('.cw-list li')].map((li) => li.innerHTML);
+    const lines = [...box.querySelectorAll('.cw-line.stop')];
+    const note = box.querySelector('.cw-note');
+    const next = box.querySelector('[data-cw="next"]');
+    const prev = box.querySelector('[data-cw="prev"]');
+    let k = -1;
+    box.classList.add('enhanced');
+    const go = (n, scroll) => {
+      k = n;
+      lines.forEach((l) => l.classList.toggle('now', Number(l.dataset.k) === k));
+      note.innerHTML = `<b>Stop ${k + 1} of ${notes.length}</b>${notes[k]}`;
+      prev.disabled = k <= 0;
+      next.textContent = k >= notes.length - 1 ? 'Start again' : 'Next';
+      if (scroll) {
+        const cur = lines.find((l) => Number(l.dataset.k) === k);
+        const pre = box.querySelector('pre');
+        if (cur) pre.scrollTo({ top: Math.max(0, cur.offsetTop - pre.clientHeight / 3), behavior: 'smooth' });
+      }
+    };
+    box.querySelectorAll('.cw-n').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.k), false)));
+    next.addEventListener('click', () => go(k >= notes.length - 1 ? 0 : k + 1, true));
+    prev.addEventListener('click', () => go(Math.max(0, k - 1), true));
+  });
+
+  // Words defined once: tap a dotted word to see what it means.
+  const closeWords = (except) => document.querySelectorAll('.wd-btn[aria-expanded="true"]').forEach((b) => {
+    if (b === except) return;
+    b.setAttribute('aria-expanded', 'false');
+    b.nextElementSibling.hidden = true;
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('.wd-btn');
+    if (!btn) { if (!(e.target.closest && e.target.closest('.wd-pop'))) closeWords(null); return; }
+    const pop = btn.nextElementSibling;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    closeWords(btn);
+    btn.setAttribute('aria-expanded', String(open));
+    pop.hidden = !open;
+    if (open) {
+      // Keep the popup inside the screen.
+      pop.style.left = '0px';
+      const r = pop.getBoundingClientRect();
+      const over = r.right - (document.documentElement.clientWidth - 12);
+      if (over > 0) pop.style.left = `${-over}px`;
+      const r2 = pop.getBoundingClientRect();
+      if (r2.left < 12) pop.style.left = `${parseFloat(pop.style.left) + (12 - r2.left)}px`;
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWords(null); });
 })();
