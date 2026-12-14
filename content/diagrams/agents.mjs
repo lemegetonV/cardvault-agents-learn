@@ -86,7 +86,9 @@ export function agentLoop() {
   b += arrow([[550, 200], [550, 256]], 'ln-stop', 'ah-stop');
   b += box(450, 260, 200, 56, 'Stop: 8 tool calls', { kind: 'stop', sub: 'fixed “sorry” reply' });
   b += text(560, 232, 'safety limit', 't-sm t-muted', 'start');
-  return svg(W, H, 'The customer’s message goes to the model with the tools. If the model asks for tools, the code runs them, adds the results and calls the model again. When it answers with text, that is the reply. After 8 tool calls the loop stops with a fixed reply.', b);
+  b += arrow([[315, 200], [315, 256]], 'ln-stop', 'ah-stop');
+  b += box(230, 260, 170, 56, 'Refused', { kind: 'stop', sub: 'fixed polite reply' });
+  return svg(W, H, 'The customer’s message goes to the model with the tools. If the model asks for tools, the code runs them, adds the results and calls the model again. When it answers with text, that is the reply. If it refuses, or after 8 tool calls, the loop stops with a fixed reply.', b);
 }
 
 /** Where agent-service sits among the CardVault services. */

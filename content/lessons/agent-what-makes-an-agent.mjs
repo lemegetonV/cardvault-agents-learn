@@ -10,7 +10,7 @@ export default {
 <p>alice is signed in to CardVault and opens the assistant. Here is a short chat. Press <b>Next message</b> to play it, and watch the gold card in the middle: alice never sees it.</p>
 ${chat([
   ['you', 'How much can I spend on my debit card?'],
-  ['tool', 'list_cards', '', '4 cards. DEBIT ending 2045: 157928 cents available'],
+  ['tool', 'list_cards', '', '4 cards. DEBIT ending 2045: 157928 cents available (the bank counts money in cents, so $1,579.28)'],
   ['bot', 'You have $1,579.28 available to spend on your debit card ending 2045.'],
 ], { play: true, caption: 'The card and the amount are alice’s real starting data. The wording of the reply changes a little from run to run.' })}
 <p>The ${w('model')} did not know alice’s balance. Between her question and its answer, it asked for a ${w('tool')} called <code>list_cards</code>, CardVault’s code ran it, and the result went back to the model. That small detour is what this whole course is about.</p>
@@ -23,13 +23,13 @@ ${walk({
   steps: [
     { title: 'A question', note: 'alice sends one message. The assistant does not know the answer yet.' },
     { title: 'Think', note: 'The **model** reads the whole chat so far and decides what it needs. Here: alice’s cards.' },
-    { title: 'Act', note: 'The model cannot fetch anything, so it writes a **tool request**: “please run `list_cards`”. **Your code** runs it.' },
+    { title: 'Act', note: 'Think ended with a **tool request** from the model: “please run `list_cards`”. The model cannot fetch anything itself, so now **your code** acts and runs the tool.' },
     { title: 'Observe', note: 'Your code adds the result to the chat, so the model can read it.' },
     { title: 'Think again', note: 'The model reads the chat again, now with the result in it. If it still needs something, it asks for another tool and the circle repeats.' },
-    { title: 'Answer', note: 'When it has enough, the model writes a normal reply instead of a tool request, and the turn is over.' },
+    { title: 'Answer', note: 'When it has enough, the model writes a normal reply instead of a tool request. That reply ends the turn: one message from alice and everything done to answer it.' },
   ],
 })}
-<p>This cycle has a name: ${w('react', 'ReAct')}, short for reasoning and acting. Only Think is the model. Act and Observe are ordinary code that you write and test like any other code.</p>
+<p>This cycle has a name: ${w('react', 'ReAct')}, short for reasoning and acting. It runs once or several times for each ${w('turn')}.</p>
 ${keyIdea('<p>An agent is a model in a loop. The model decides what to do next; your code does it. The model never runs anything itself.</p>')}
 
 <h2>An agent, or a fixed list of steps?</h2>
@@ -42,10 +42,10 @@ ${testerEye('<p>An agent gives you two different things to test. The code (tools
 
 ${checkYourself([
   {
-    q: 'alice asks “Is my debit card in the wallet?”. The model replies with a tool request for `get_wallet_status`. What has happened at the bank so far?',
-    options: ['The bank has sent her wallet status', 'Nothing yet: the model has only asked', 'Her card has been added to the wallet', 'The model has called the bank’s API'],
+    q: 'alice asks “Is my debit card in my phone’s wallet?”. The model replies with a tool request for `get_wallet_status`, another of the assistant’s tools. What has happened at the bank so far?',
+    options: ['The bank has sent her wallet status', 'Nothing yet: the model has only asked', 'Her card has been added to the wallet', 'The model has contacted the bank itself'],
     answer: 1,
-    why: '<p>A tool request is only a request (Think). Nothing happens at the bank until your code runs the tool (Act). The model never calls an API itself, so the other three answers describe something it cannot do.</p>',
+    why: '<p>Writing the tool request is the end of Think. Nothing happens at the bank until your code runs the tool (Act). The model never contacts the bank itself, so the other three answers describe something it cannot do.</p>',
   },
   {
     q: 'Every night the bank wants one summary of the day’s declined payments, made the same way each time. Agent or workflow?',
@@ -56,9 +56,9 @@ ${checkYourself([
 ])}
 
 ${doIt({
-  task: '<p>For each request, decide: agent or workflow? Write one reason for each.</p><ol><li>A button that emails alice a monthly statement.</li><li>A chat box where alice can ask anything about her account.</li><li>Translating every help article into Spanish.</li></ol>',
+  task: '<p>For each request, decide: agent or workflow? Write one reason for each.</p><ol><li>A button that emails alice a monthly statement, with a short summary the model writes.</li><li>A chat box where alice can ask anything about her account.</li><li>Translating every help article into Spanish.</li></ol>',
   hint: '<p>Ask yourself: do I know every step before it starts, or does the next step depend on what the last one found?</p>',
-  answer: '<ol><li><b>Workflow.</b> Same steps every month: gather the purchases, format them, send.</li><li><b>Agent.</b> The questions are open, so the tools needed change with each one.</li><li><b>Workflow.</b> One model call per article, always the same. No tools needed.</li></ol>',
+  answer: '<ol><li><b>Workflow.</b> Same steps every month: gather the purchases, ask the model for the summary, send.</li><li><b>Agent.</b> The questions are open, so the tools needed change with each one.</li><li><b>Workflow.</b> One model call per article, always the same. No tools needed.</li></ol>',
 })}
 
 ${interview({

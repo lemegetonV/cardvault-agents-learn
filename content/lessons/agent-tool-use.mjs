@@ -1,4 +1,4 @@
-import { code, sequence, mixUp, interview, checkYourself } from '../../src/components.mjs';
+import { code, sequence, interview, checkYourself } from '../../src/components.mjs';
 import { chat, w, predict, doIt } from '../../src/blocks.mjs';
 
 export default {
@@ -18,11 +18,12 @@ ${predict('Before any tool ran, how did the model know that a tool called `list_
 <h2>The four moves</h2>
 <p>Every ${w('tool request')} goes through the same four moves. Step through them on alice’s question below.</p>
 <ol>
-<li><strong>Offer.</strong> With every call, your code sends the tool list along with the chat.</li>
+<li><strong>Offer.</strong> With every call, your code sends the chat, the ${w('system prompt')} and the tool list. CardVault offers three tools: <code>get_wallet_status</code>, <code>list_cards</code> and <code>list_wallet_transactions</code>.</li>
 <li><strong>Ask.</strong> When the model wants data, its reply is a tool request instead of text, and its stop reason says <code>tool_use</code>.</li>
 <li><strong>Run.</strong> Your code runs the tool, with whatever checks and permissions it chooses.</li>
 <li><strong>Answer back.</strong> Your code sends a ${w('tool result')} and calls the model again.</li>
 </ol>
+<p>In the step-through, “the bank” means CardVault’s own services, reached through web addresses called APIs (the page <a href="/learn/agent-bank-apis/">What the bank sends back</a> shows them). alice’s ${w('token')} is what proves to the bank who is asking.</p>
 ${sequence({
   id: 'declined-question',
   label: 'How the assistant answers why a payment was declined',
@@ -38,11 +39,12 @@ ${sequence({
     { from: 'm', to: 'a', label: 'tool request', kind: 'event', note: '**Ask.** Claude cannot answer yet, so it asks for `list_wallet_transactions` with `status: DECLINED`. Nothing has happened at the bank.' },
     { from: 'a', to: 't', label: 'GET /v1/wallet/transactions', note: '**Run.** The assistant calls the bank with **alice’s own login token**, so only her data can come back.' },
     { from: 't', to: 'a', label: 'her declined purchase', kind: 'reply', note: 'The bank answers exactly as it would answer alice’s app.' },
-    { from: 'a', to: 'm', label: 'tool result', note: '**Answer back.** The result is added to the chat and Claude is called again. (Here it then asks for `list_cards`, and the same four moves repeat.)' },
+    { from: 'a', to: 'm', label: 'tool result', note: '**Answer back.** The result is added to the chat and Claude is called again.' },
+    { from: 'm', to: 'a', label: 'tool request: list_cards', kind: 'event', note: 'The purchase names a card only by its id, so Claude asks for a second tool, `list_cards`. The assistant runs it and answers back in the same way. (The step-through skips repeating those moves.)' },
     { from: 'm', to: 'a', label: 'text answer', kind: 'reply', note: 'Now Claude has the facts, so it writes a plain answer and its stop reason is `end_turn`.' },
     { from: 'a', to: 'c', label: 'the reply', kind: 'reply', note: 'alice sees the answer. Everything from her message to this reply is one **turn**.' },
   ],
-  caption: 'Press Start and step through. Gold is the model asking for a tool. The second tool request repeats steps 3 to 6.',
+  caption: 'Press Start and step through. Gold is the model asking for a tool.',
 })}
 
 <h2>What a tool request looks like</h2>
@@ -60,14 +62,13 @@ ${code({ title: 'Example · a tool_use block in a reply from Claude', lang: 'jso
 <li><code>input</code> holds the arguments, shaped the way the tool’s description asked for.</li>
 <li><code>id</code> labels this one request, so the answer can say which request it answers.</li>
 </ul>
-<p>CardVault’s loop answers each request with a <code>tool_result</code> block that carries the same id. This is the real line that builds it:</p>
+<p>CardVault’s loop answers each request with a <code>tool_result</code> block that carries the same id. This is the real line that builds it. It sits inside a loop over the model’s requests: <code>call</code> is one request, <code>result</code> is what its tool returned, and <code>.append</code> adds the answer to a list of answers.</p>
 ${code({ title: 'app/services/agent/agent.py (step 1)', src: `
             results.append(
                 {"type": "tool_result", "tool_use_id": call["id"], "content": json.dumps(result)}
             )
 ` })}
 <p><code>json.dumps(result)</code> turns the Python ${w('dictionary')} that came back from the bank into ${w('json')} text, because the model reads text. The matching id matters when the model asks for two tools in one reply: each answer is paired with its question.</p>
-${mixUp('<p>“The model called the bank” is how people talk, but it never happens. The model only wrote a block of JSON. If your code ignored the block, nothing at the bank would change. That is exactly why the safety rules belong in your code.</p>')}
 
 ${checkYourself([
   {

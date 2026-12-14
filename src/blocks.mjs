@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { esc, md, highlight, checkExcerpt, excerptProblems, callout } from './components.mjs';
 import { glossary } from '../content/glossary.mjs';
-import { lessonUrl } from '../content/site.mjs';
+import { lessonUrl, site } from '../content/site.mjs';
 
 // ---------------------------------------------------------------- A moment in the chat
 
@@ -113,7 +113,12 @@ export function codeWalk({ title, src, notes, lang = 'python' }) {
     ? `<span class="cw-line stop" data-k="${stopAt.get(i)}"><button type="button" class="cw-n" data-k="${stopAt.get(i)}" aria-label="Note ${stopAt.get(i) + 1}">${stopAt.get(i) + 1}</button>${h || ' '}</span>`
     : `<span class="cw-line">${h || ' '}</span>`)).join('\n');
   const list = notes.map(([, n], k) => `<li data-k="${k}">${n}</li>`).join('');
-  return `<div class="codewalk wide-ok"><div class="code-head"><span>${esc(title)}</span><span>${notes.length} stops</span></div>`
+  const file = title.match(/^((?:app|scripts|evals)\/\S+)/);
+  const toy = title.match(/^toys\/(\S+)/);
+  const ref = /\(step 1\)$/.test(title) ? 'agent-handwritten' : site.cardvaultCommit;
+  const right = file ? `<a href="${esc(`${site.cardvaultRepo}/blob/${ref}/${file[1]}`)}">Full file</a>`
+    : toy ? `<a href="/toys/${esc(toy[1])}" download>Download</a>` : '';
+  return `<div class="codewalk wide-ok"><div class="code-head"><span>${esc(title)}</span><span>${notes.length} stops${right ? ` · ${right}` : ''}</span></div>`
     + `<pre><code>${body}</code></pre>`
     + `<div class="cw-panel" aria-live="polite"><div class="cw-note"><b>Click a number</b>Each numbered line has a short note. Start at 1, or press Next.</div>`
     + `<div class="cw-ctl"><button type="button" class="btn" data-cw="prev" disabled>Back</button><button type="button" class="btn primary" data-cw="next">Next</button></div></div>`

@@ -7,7 +7,7 @@ export default {
   lede: 'You have the toy loop, the tools and the bank. Now read CardVault’s real loop: the function that turns one message from alice into one reply. It is written by hand, in plain Python, so you can see every step before a framework hides them later in the course.',
   body: `
 <h2>The idea in one picture</h2>
-${figure({ svg: agentLoop(), caption: 'One turn. After every model call the loop asks one question: did it ask for tools? The red exit is the safety limit.' })}
+${figure({ svg: agentLoop(), caption: 'One turn. After every model call the loop asks one question: did it ask for tools? The two red exits are a refusal and the safety limit.' })}
 <p>This is the toy’s loop from <a href="/learn/agent-from-scratch/">An agent in 40 lines</a>, grown up. The model call is Think; running the tools and adding their results is Act and Observe. The real version adds three things the toy did not need: the customer’s token, a ${w('trace')} of every step, and more than one way to finish.</p>
 
 <h2>See it in CardVault</h2>
@@ -62,20 +62,22 @@ async def run_turn(
 `,
   notes: [
     ['async def run_turn(', '<p>Four inputs: the model (Claude or the fake one, the loop does not care which), the chat so far (<code>history</code>), alice’s new message, and her login <code>token</code>. It returns a <code>Turn</code>: the reply, the new messages to save, and the trace.</p>'],
-    ['turn.new_messages.append', '<p>alice’s message is added first, in the block format the Messages API uses: role <code>user</code>, content a list with one text block.</p>'],
+    ['turn.new_messages.append', '<p><code>Turn()</code> on the line above makes an empty result for this turn. alice’s message is added first, in the block format the Messages API uses: role <code>user</code>, content a list with one text block.</p>'],
     ['while True:', '<p>Repeat for ever. The only way out is one of the <code>return turn</code> lines below, which end the whole function.</p>'],
+    ['started = time.monotonic()', '<p>Notes the time, so the trace can record how long the model call took.</p>'],
     ['response = await model.reply(', '<p><b>Think.</b> Every call sends the standing instructions, the <em>whole</em> chat (saved history plus this turn) and the three tool definitions. The model has no memory, so this is how it sees the tool result it asked for a moment ago.</p>'],
     ['turn.input_tokens += response.input_tokens', '<p>Running totals of ' + w('model tokens', 'tokens') + ', because one turn can make several model calls and each one costs money. <code>+=</code> means “add to what is already there”.</p>'],
     ['if response.stop_reason == "refusal":', '<p>Exit 1. If the model refused, alice gets a fixed polite sentence. <code>==</code> compares; a single <code>=</code> would assign.</p>'],
     ['tool_uses = [block for block', '<p>A <strong>list comprehension</strong>. Read it from the middle: “for each block in the reply, keep it if it is a tool request”. The loop trusts what the model actually asked for, not the stop reason alone.</p>'],
-    ['if not tool_uses:', '<p>Exit 2, the normal one. No tool requests means the model answered, so its text is the reply. <code>or NO_ANSWER_REPLY</code> covers the rare empty answer.</p>'],
+    ['if not tool_uses:', '<p>Exit 2, the normal one. No tool requests means the model answered, so its text is the reply (<code>text_of</code> joins the reply’s text blocks). <code>or NO_ANSWER_REPLY</code> covers the rare empty answer.</p>'],
     ['for call in tool_uses:', '<p><b>Act.</b> The model may ask for several tools at once, so each runs in turn, counted against the limit.</p>'],
+    ['if tool_calls > MAX_TOOL_CALLS:', '<p>Over the limit of 8, the tool is not run: its result is the error <code>TOOL_LIMIT_REACHED</code> instead.</p>'],
     ['result = await tools.run_tool(', '<p>Runs the tool with alice’s token, passed down from the web request. This is the <code>run_tool</code> from <a href="/learn/agent-bank-apis/">What the bank sends back</a>.</p>'],
     ['turn.new_messages.append({"role": "user", "content": results})', '<p><b>Observe.</b> All the tool results go back in one message, each tagged with the id of its request. Then the loop goes round to Think.</p>'],
-    ['turn.reply = LIMIT_REPLY', '<p>Exit 3, the safety limit. After 8 tool calls (<code>MAX_TOOL_CALLS</code>) the next request is not run; alice gets “Sorry, I could not finish looking that up.”</p>'],
+    ['turn.reply = LIMIT_REPLY', '<p>Exit 3, the safety limit. After 8 tool calls (<code>MAX_TOOL_CALLS</code>) the next request is not run; alice gets “Sorry, I could not finish looking that up. Please try a simpler question.”</p>'],
   ],
 })}
-<p>Lines marked <code>...</code> were left out to keep the walk short. They write each step to the trace; the <b>Full file</b> link shows them.</p>
+<p>Lines marked <code>...</code> were left out to keep the walk short. Most write each step to the trace; the last also saves the limit reply to the chat. The <b>Full file</b> link above the code shows every line.</p>
 
 <h2>Three ways to finish</h2>
 ${table(['Exit', 'When', 'alice sees'], [
@@ -108,7 +110,7 @@ ${checkYourself([
 ${doIt({
   task: '<p>Write down, in order, the entries the trace would hold for alice’s “Why was my last payment declined?”, where the model asked for <code>list_wallet_transactions</code>, then <code>list_cards</code>, then answered.</p>',
   hint: '<p>There is one entry for each model call and one for each tool call. Count the model calls: one before each tool request, and one more for the answer.</p>',
-  answer: '<ol><li>model call, stop reason <code>tool_use</code></li><li>tool call <code>list_wallet_transactions</code>, result <code>1 items</code></li><li>model call, stop reason <code>tool_use</code></li><li>tool call <code>list_cards</code></li><li>model call, stop reason <code>end_turn</code></li></ol><p>Three model calls and two tool calls. The totals add up the tokens of all three model calls.</p>',
+  answer: '<ol><li>model call, stop reason <code>tool_use</code></li><li>tool call <code>list_wallet_transactions</code>, with a short summary of the result, <code>1 items</code></li><li>model call, stop reason <code>tool_use</code></li><li>tool call <code>list_cards</code></li><li>model call, stop reason <code>end_turn</code></li></ol><p>Three model calls and two tool calls. The totals add up the tokens of all three model calls.</p>',
 })}
 
 ${interview({

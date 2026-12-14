@@ -15,7 +15,7 @@ DEFINITION = {
 
 # Half 2: the function. The model never sees this code; your program runs it.
 def get_balance(card):
-    balances = {"credit": 125000, "debit": 31000}
+    balances = {"credit": 125000, "debit": 31000}  # in cents, like the real bank
     if card not in balances:
         return {"error": "CARD_NOT_FOUND"}
     return {"card": card, "available": balances[card]}

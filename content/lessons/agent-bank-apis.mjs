@@ -71,14 +71,17 @@ async def call_bank(base_url: str, path: str, token: str, params: dict | None = 
 `,
   notes: [
     ['async def call_bank(', '<p>The one place every tool talks to the bank. It takes the service’s address, the API path, alice’s token and any filters.</p>'],
-    ['headers={"Authorization": f"Bearer {token}"}', '<p>The login travels in the <code>Authorization</code> header. <code>f"Bearer {token}"</code> is an <strong>f-string</strong>: the <code>{token}</code> part is replaced by the token’s value.</p>'],
-    ['if response.status_code != 200:', '<p><code>!=</code> means “is not equal to”. Anything other than 200 OK is a failure of some kind.</p>'],
+    ['async with http_client.client(base_url) as client:', '<p>Opens a connection to the bank service for the indented lines below, and closes it when they finish, even if something fails.</p>'],
+    ['headers={"Authorization": f"Bearer {token}"}', '<p>A header is a labelled extra line sent with a web request. The login travels in the <code>Authorization</code> header, after the word <code>Bearer</code>. <code>f"Bearer {token}"</code> is an <strong>f-string</strong>: the <code>{token}</code> part is replaced by the token’s value.</p>'],
+    ['if response.status_code != 200:', '<p>Every web response has a status number; 200 means OK. <code>!=</code> means “is not equal to”, so this catches every failure. The next line, <code>x if condition else y</code>, is a one-line <code>if</code>: read the error body if there is one, otherwise use an empty dictionary.</p>'],
     ['return {"error":', '<p>The failure becomes a small dictionary: the bank’s own error code (or <code>BANK_API_ERROR</code> if it gave none) and the HTTP status. The model reads this like any other result.</p>'],
     ['return response.json()', '<p>On success, the bank’s JSON goes back unchanged. The model sees exactly what the app would.</p>'],
   ],
 })}
 <p>The model can be wrong too: it may name a tool that does not exist, or send an input the function does not accept. <code>run_tool</code> catches both, the same way as the toy:</p>
 ${code({ title: 'app/services/agent/tools.py (step 1)', src: `
+async def run_tool(name: str, tool_input: dict, token: str) -> dict:
+...
     function = TOOL_FUNCTIONS.get(name)
     if function is None:
         return {"error": "UNKNOWN_TOOL", "message": f"There is no tool called {name}"}
@@ -99,7 +102,7 @@ ${checkYourself([
     why: '<p>Amounts are in cents, so 52050 cents is $520.50. The other answers divide by the wrong amount or not at all.</p>',
   },
   {
-    q: 'The wallet API is down and answers 503. What does the model receive from `call_bank`?',
+    q: 'The wallet API is down and answers with status 503 (“service unavailable”). What does the model receive from `call_bank`?',
     options: ['Nothing: the chat crashes', 'A dictionary with `"error"` and `"status": 503`', 'The last good answer', 'An empty list'],
     answer: 1,
     why: '<p>Any status other than 200 becomes <code>{"error": ..., "status": 503}</code>. Nothing is cached and nothing crashes, so the model can tell alice the wallet is unavailable right now.</p>',
@@ -116,7 +119,7 @@ ${interview({
   say: `<p>“The tools call the bank’s existing customer APIs, the same ones the app uses, with the customer’s own token. The model gets the raw JSON, so the tool descriptions say things like ‘amount in cents’ to help it read it. Every failure, a bank error, an unknown tool or a bad input, comes back to the model as a small error dictionary rather than an exception, so the turn survives and the trace records what went wrong.”</p>`,
   qa: [
     ['Why reuse the app’s APIs instead of giving the agent its own database access?', '<p>The APIs already enforce who can see what, from the login token. Reusing them means the agent can never see more than the customer could in the app, and there is no second set of rules to keep in step.</p>'],
-    ['How would you test the error paths?', '<p>Without a model: call the tool functions directly with a bad input, an unknown name and a stubbed bank that returns 503, and assert the error dictionaries. With the fake model: script a request for a tool that does not exist and check the trace shows <code>UNKNOWN_TOOL</code>.</p>'],
+    ['How would you test the error paths?', '<p>Without a model: call the tool functions directly with a bad input, an unknown name and a stand-in bank that returns 503, and assert the error dictionaries. With the fake model (a stand-in for Claude, two pages on): script a request for a tool that does not exist and check the trace shows <code>UNKNOWN_TOOL</code>.</p>'],
   ],
 })}
 `,

@@ -14,12 +14,12 @@ Act:     get_balance {'card': 'credit'}
 Observe: 1250
 Think:   I have the number, so I can answer.
 Answer:  You can spend $1250 on your credit card.`,
-  task: '<p>Press <b>Change the code</b>. In <code>range(5)</code>, change the 5 to a 1 and run it again. Before you press Run, guess what the last line will say.</p>',
+  task: '<p>Find <code>for step in range(5):</code>. That line is the loop’s safety limit: it allows at most five rounds. Press <b>Change the code</b>, change the 5 to a 1, and before you press Run, guess what the last line will say.</p>',
 })}
 ${predict('With `range(1)`, what does the last line print, and why?', '<p><code>Answer:  Sorry, I could not finish.</code> The loop gets one round. In that round the model asks for the tool, so the loop runs it and goes round again, but there are no rounds left. The safety limit ended the turn before the model could answer. Put the 5 back with <b>Put it back</b>.</p>')}
 
 <h2>The loop, stop by stop</h2>
-<p>Most of the file is setup. The agent itself is the function <code>run_agent</code>. Click a number, or press Next, to walk through it. The comments in capitals mark Think, Act and Observe.</p>
+<p>The top of the file is setup. <code>get_balance</code> is the one tool. <code>TOOLS</code> maps each tool’s name to its function. <code>SCRIPT</code> is the list of prepared replies, and <code>fake_model</code> hands out the next one each time it is called (it counts the model’s earlier replies to know which). The agent itself is the function <code>run_agent</code>. Click a number, or press Next, to walk through it. The comments in capitals mark Think, Act and Observe.</p>
 ${codeWalk({
   title: 'toys/toy_agent.py',
   src: `
@@ -50,6 +50,7 @@ def run_agent(question):
     ['return "Sorry, I could not finish."', '<p>Reached only when all five rounds pass without an answer: the safety limit stopped the agent.</p>'],
   ],
 })}
+<p>The toy uses simple keys, <code>"tool"</code>, <code>"args"</code> and <code>"answer"</code>, instead of the <code>tool_use</code> and <code>tool_result</code> blocks from <a href="/learn/agent-tool-use/">How a model asks for a tool</a>. The shapes are simpler; the moves are the same.</p>
 ${keyIdea('<p>An agent is a loop around a model. Think: the model reads the chat and replies. Act: if the reply asks for a tool, your code runs it. Observe: the result goes into the chat. Repeat until the model answers or a limit stops it.</p>')}
 ${mixUp('<p>The model has no memory between calls. It “remembers” the tool result only because the loop appends it to <code>messages</code> and sends the whole list again. A real model that never saw the result would ask for the same tool again, round after round. (This toy model would not notice, because its replies are prepared in advance and it never reads the chat.)</p>')}
 
@@ -83,8 +84,8 @@ ${checkYourself([
 
 ${doIt({
   task: '<p>Make the assistant answer about the debit card instead. Change the code in the box so the run ends with <code>Answer:  You can spend $310 on your debit card.</code> and the Think lines make sense.</p>',
-  hint: '<p>Only the two prepared replies in <code>SCRIPT</code> need to change. The tool and the loop stay as they are.</p>',
-  answer: '<p>Change <code>SCRIPT</code> to:</p><pre><code>SCRIPT = [\n    {"think": "I need the debit card balance.", "tool": "get_balance", "args": {"card": "debit"}},\n    {"think": "I have the number, so I can answer.", "answer": "You can spend $310 on your debit card."},\n]</code></pre><p>Notice that you had to write the answer yourself. That is the difference between a prepared model and a real one, and it is why tests with a prepared model check your code, never the model.</p>',
+  hint: '<p>The two prepared replies in <code>SCRIPT</code> need to change, and so does the question at the bottom. The tool and the loop stay as they are.</p>',
+  answer: '<p>Change <code>SCRIPT</code> to the lines below, and the question on the second-to-last line to <code>"How much can I spend on my debit card?"</code> so it matches:</p><pre><code>SCRIPT = [\n    {"think": "I need the debit card balance.", "tool": "get_balance", "args": {"card": "debit"}},\n    {"think": "I have the number, so I can answer.", "answer": "You can spend $310 on your debit card."},\n]</code></pre><p>Notice that you had to write the answer yourself. That is the difference between a prepared model and a real one, and it is why tests with a prepared model check your code, never the model.</p>',
 })}
 
 ${interview({

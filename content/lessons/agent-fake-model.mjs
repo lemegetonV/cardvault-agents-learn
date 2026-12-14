@@ -32,10 +32,10 @@ ${codeWalk({
 `,
   notes: [
     ['async def reply(', '<p>The same method, with the same inputs, as the real Claude class. That is the whole trick: the loop calls <code>reply()</code> and never asks which class it has.</p>'],
-    ['queue = self.queues[', '<p>Each customer has their own <strong>queue</strong> of prepared replies, so tests for different customers do not mix.</p>'],
-    ['queue.popleft() if queue else', '<p>Take the oldest prepared reply. If the queue is empty, use a fixed sentence, so an unscripted chat still works. This is a one-line <code>if</code>.</p>'],
+    ['queue = self.queues[', '<p>Each customer has their own <strong>queue</strong> of prepared replies, so tests for different customers do not mix. <code>queues</code> is a special dictionary (a <code>defaultdict</code>) that makes an empty queue the first time a customer is looked up, so a new customer never causes an error. A queue here is Python’s <code>deque</code>: a list you can take items off the front of.</p>'],
+    ['queue.popleft() if queue else', '<p><code>popleft()</code> takes the oldest prepared reply. If the queue is empty, use a fixed sentence, so an unscripted chat still works. This is a one-line <code>if</code>.</p>'],
     ['if "tool" in scripted:', '<p>A prepared <code>{"tool": ...}</code> becomes a real-looking <code>tool_use</code> block, the same shape Claude sends.</p>'],
-    ['"id": f"toolu_fake_', '<p>A made-up request id, so the loop can pair the result with the request as usual.</p>'],
+    ['"id": f"toolu_fake_', '<p>A made-up request id, so the loop can pair the result with the request as usual. <code>uuid4()</code> makes a random id, and <code>[:12]</code> keeps its first 12 characters.</p>'],
     ['return ModelReply([block], "tool_use", 0, 0, self.model)', '<p>Stop reason <code>tool_use</code>, and 0 tokens in and out, so the cost in the trace is $0.</p>'],
     ['return ModelReply([block], "end_turn"', '<p>A prepared <code>{"text": ...}</code> becomes a plain answer that ends the turn.</p>'],
   ],
@@ -43,7 +43,7 @@ ${codeWalk({
 <p>Tests fill the queue through a test-only address, <code>POST /test/fake-model</code>, which needs a test key, so customers can never reach it.</p>
 
 <h2>One scripted turn, for real</h2>
-<p>Here is alice’s declined-payment question, run against a local CardVault. The two prepared replies say: first ask for her latest declined purchase, then answer.</p>
+<p>Here is alice’s declined-payment question, run against a local CardVault. <code>curl</code> sends a web request from the terminal. The first request queues two prepared replies (first ask for her latest declined purchase, then answer), and the bank says <code>204</code>: done, nothing to send back. The second is alice’s chat message. To keep the test short it prepares only one tool request, where the real model also asked for <code>list_cards</code>.</p>
 ${terminal([
   ['curl -X POST localhost:8006/test/fake-model -H "X-Test-Key: …" -d \'{"customer_id": "a11ce000-…", "replies": [{"tool": "list_wallet_transactions", "input": {"status": "DECLINED", "limit": 1}}, {"text": "Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend."}]}\'', '204'],
   ['curl -X POST localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -d \'{"message": "Why was my last payment declined?"}\'', '{"conversation_id":"44ca21ba-…","reply":"Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend.","trace_id":"8e3e6349-…"}'],
@@ -67,14 +67,14 @@ ${code({ title: 'GET /test/conversations/44ca21ba-…/trace (one turn, shortened
 ${keyIdea('<p>A fake model makes the code around the model testable like any other code: same input, same steps, same result, every run, at no cost. It tests the plumbing, never the model’s judgement.</p>')}
 
 <h2>What CardVault checks this way</h2>
-<p>CardVault’s smoke script runs 20 checks with the fake model. A few of them:</p>
+<p>CardVault’s smoke script, a quick check of the whole app after it starts, runs 20 checks with the fake model. bob below is another customer in the starting data. A few of the checks:</p>
 ${table(['Prepared', 'Checked'], [
   ['nothing, and no login', '`POST /v1/chat` answers 401'],
   ['`list_cards`, then a text answer', 'the trace shows `list_cards` with result `4 items`: alice’s 4 cards, so the tool used her token'],
   ['a second message in the same chat', 'same `conversation_id`; bob using it gets 404 `CONVERSATION_NOT_FOUND`'],
   ['10 tool requests in a row', 'the reply starts “Sorry, I could not finish”, and the trace has 9 tool calls, the last `error TOOL_LIMIT_REACHED`'],
 ])}
-${testerEye('<p>Split agent testing in two. Tests with a fake model run on every change, in CI, free, with exact assertions. Evaluations with the real model run less often, cost money, and use pass rates and judges. Mixing them up gives either flaky CI or false confidence.</p>')}
+${testerEye('<p>Split agent testing in two. Tests with a fake model run on every change, in CI (the checks that run automatically on every change to the code), free, with exact assertions. Evaluations with the real model run less often, cost money, and use pass rates and judges. Mixing them up gives either flaky CI or false confidence.</p>')}
 
 ${checkYourself([
   {
