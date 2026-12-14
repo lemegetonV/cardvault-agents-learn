@@ -85,8 +85,36 @@ ${table(['Lever', 'Where', 'What it bounds'], [
   ['max_tokens, low effort', 'llm.py', 'tokens per reply'],
   ['8 tool calls per message', 'graph.py', 'model calls per turn'],
   ['Fake model in CI, paid evals by hand', 'agent-evals.yml', 'the cost of testing'],
+  ['30 turns per customer a day (stage)', 'limits.py', 'one customer’s daily cost'],
+  ['$10 a month on the key’s workspace', 'Anthropic Console', 'the whole bill'],
 ])}
-<p>What CardVault does not have yet is a hard spending limit: a cap on the API key, and a daily budget per customer like the toy’s. Those belong with putting the assistant on a shared server, which is the next build step and is not built.</p>
+<h2>Limits on a public server</h2>
+<p>Those levers keep each turn cheap, but they do not stop someone sending a thousand messages. Once the assistant went on the public stage server, CardVault added two hard limits. The first is a <strong>daily turn limit per customer</strong>, like the toy’s budget but counted in turns: on stage each customer gets 30 a day.</p>
+${codeWalk({
+  title: 'app/services/agent/api.py',
+  src: `
+async def check_daily_limit(request: Request, customer: Customer) -> None:
+    \"\"\"Refuse a new message once the customer has used today's turns (see limits.py).\"\"\"
+    limit = limits.daily_turn_limit()
+    if not limit:
+        return
+    async with _db(request).session() as s:
+        used = await limits.turns_today(s, customer.customer_id)
+    if used >= limit:
+        raise AppError(
+            429,
+            "DAILY_LIMIT_REACHED",
+            f"You have used today's {limit} messages to the assistant. Please try again tomorrow.",
+        )
+`,
+  notes: [
+    ['if not limit:', '<p>The limit comes from the setting <code>AGENT_DAILY_TURN_LIMIT</code>. <code>0</code> means no limit, which is what laptops, CI and evals use, because they send many turns as the same demo customers. Stage sets 30. <code>not 0</code> is <code>True</code> in Python, so a zero limit returns straight away.</p>'],
+    ['limits.turns_today(', '<p>Counts this customer’s stored turns since midnight. Every turn is already saved with its trace, so the limit needs no new table.</p>'],
+    ['429,', '<p>HTTP 429 means “too many requests”. The chat widget shows the message, and nothing calls the model. A Confirm or Cancel answer never goes through this check, so an action the customer started can always finish.</p>'],
+  ],
+})}
+<p>The second is a <strong>monthly spend limit</strong> on the API key’s workspace, set in the Anthropic Console: $10 for CardVault. It sits outside our code on purpose, because the provider enforces it even if our code has a bug. When it is reached, every turn fails with the 503 <code>ASSISTANT_UNAVAILABLE</code> reply until the month ends.</p>
+<p>The first real turn on stage, “How many cards do I have?”, made 1 tool call and 2 model calls, used 5,099 input and 95 output tokens, and cost $0.000557. At that rate, a customer’s full 30 turns a day cost under 2 cents.</p>
 ${mixUp('<p>“Use the biggest model, to be safe.” A bigger model costs many times more per token and is slower, and for short, tool-driven support answers it may not be better. Measure on your golden dataset, then pick the cheapest model that passes.</p>')}
 ${keyIdea('<p>An agent’s cost is tokens times price, summed over every model call in a turn. Record it per turn, then keep it small with a cheap default model, caps on reply length and tool calls, and a fake model for everyday testing.</p>')}
 ${testerEye('<p>Cost is a testable property, like latency. A golden case can assert that a simple question stays under a token or cost budget, which catches a prompt change that suddenly doubles input tokens.</p>')}
@@ -113,7 +141,7 @@ ${doIt({
 })}
 
 ${interview({
-  say: '<p>“Every turn records its tokens and cost in the trace, priced per model. Cost is driven by how many model calls a turn makes and how much context each resends, so we use the smallest model that passes our golden dataset, cap reply length and thinking effort, and cap tool calls at 8. Testing is cheap because every pull request uses a scripted fake model; paid evals run on purpose. The next step would be a spend cap on the key and a per-customer daily budget.”</p>',
+  say: '<p>“Every turn records its tokens and cost in the trace, priced per model. Cost is driven by how many model calls a turn makes and how much context each resends, so we use the smallest model that passes our golden dataset, cap reply length and thinking effort, and cap tool calls at 8. Testing is cheap because every pull request uses a scripted fake model; paid evals run on purpose. On the public stage server each customer gets 30 turns a day, and the key’s workspace has a $10 monthly spend limit as the last line of defence.”</p>',
   qa: [
     ['How would you reduce an agent’s cost?', '<p>Measure first, per turn. Then try a smaller model against the golden dataset, shorten the system prompt and tool descriptions, cap tool calls and output length, and cache what repeats.</p>'],
     ['How do you stop one user running up a huge bill?', '<p>A per-user budget checked before each model call, rate limits, a cap on tool calls per message, and a hard spending limit on the API key as the last line of defence.</p>'],

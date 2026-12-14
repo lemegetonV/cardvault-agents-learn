@@ -820,7 +820,7 @@ export function answerMap() {
     ['How it works', 'Claude in a LangGraph loop, 7 tools', 'bank', '30 s'],
     ['Safety', 'own login, Confirm, masked card numbers', 'stop', '30 s'],
     ['How you know it works', 'guardrails, 13 golden cases, red-team', 'event', '30 s'],
-    ['Result and next step', '39 of 39 runs; a spend cap next', 'bank', '15 s'],
+    ['Result and next step', '39 of 39 runs; live on stage', 'bank', '15 s'],
   ];
   rows.forEach(([name, what, kind, time], i) => {
     const y = 40 + i * 58;
@@ -829,7 +829,7 @@ export function answerMap() {
       + text(845, y + 28, time, 't-sm', 'end'));
   });
   b += text(440, 334, 'about two minutes in all; the interviewer picks what to dig into', 't-sm t-muted');
-  return svg(W, H, 'A two-minute answer in five parts. The problem, in 15 seconds: bank customers ask about their cards and purchases. How it works, in 30 seconds: Claude in a LangGraph loop with 7 tools. Safety, in 30 seconds: the customer’s own login, a Confirm button before any change, and masked card numbers. How you know it works, in 30 seconds: guardrail evals, 13 golden cases and a red-team. The result and next step, in 15 seconds: 39 of 39 runs passed, and a spend cap is next.', b);
+  return svg(W, H, 'A two-minute answer in five parts. The problem, in 15 seconds: bank customers ask about their cards and purchases. How it works, in 30 seconds: Claude in a LangGraph loop with 7 tools. Safety, in 30 seconds: the customer’s own login, a Confirm button before any change, and masked card numbers. How you know it works, in 30 seconds: guardrail evals, 13 golden cases and a red-team. The result and next step, in 15 seconds: 39 of 39 runs passed, and it is live on stage with cost limits.', b);
 }
 
 /** An eval plan for any agent: layers from cheap and certain to paid and broad. */
