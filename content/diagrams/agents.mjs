@@ -425,35 +425,35 @@ export function goldenChecks() {
 export function judgeContext() {
   const W = 880, H = 290;
   let b = '';
-  b += text(215, 28, 'Before: question and reply only', 't-md');
-  b += box(20, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' });
-  b += box(20, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' });
-  b += arrow([[215, 168], [215, 196]], 'ln-stop', 'ah-stop');
-  b += box(20, 200, 390, 60, 'Judge: 0.10 “fabricated”', { kind: 'stop', sub: 'nothing shows where 4 came from' });
-  b += text(665, 28, 'After: plus what it looked up', 't-md');
-  b += box(470, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' });
-  b += box(470, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' });
-  b += box(470, 176, 390, 26, 'context: Cards: [5521, 7380, 2045, 4417 …]', { kind: 'event', cls: 't-sm', rx: 6 });
-  b += arrow([[665, 202], [665, 220]]);
-  b += box(470, 222, 390, 50, 'Judge: facts found in context', { kind: 'bank', sub: 'passes' });
-  return svg(W, H, 'Left: the judge saw only the question and a correct reply listing 4 cards, could not see where the facts came from, and scored it 0.10 as fabricated. Right: the judge also gets what the agent looked up, the customer’s card list, finds the facts there and passes the reply.', b);
+  b += at(1, text(215, 28, 'Before: question and reply only', 't-md')
+    + box(20, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' })
+    + box(20, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' }));
+  b += at(2, arrow([[215, 168], [215, 196]], 'ln-stop', 'ah-stop')
+    + box(20, 200, 390, 60, 'Judge: 0.10 “fabricated”', { kind: 'stop', sub: 'nothing shows where 4 came from' }));
+  b += at(3, text(665, 28, 'After: plus what it looked up', 't-md')
+    + box(470, 44, 390, 56, 'How many cards do I have?', { kind: 'plain', cls: 't-md' })
+    + box(470, 112, 390, 56, '4 cards, ending 5521, 7380, 2045, 4417', { kind: 'bank', cls: 't-md' })
+    + box(470, 176, 390, 26, 'context: Cards: [5521, 7380, 2045, 4417 …]', { kind: 'event', cls: 't-sm', rx: 6 }));
+  b += at(4, arrow([[665, 202], [665, 220]])
+    + box(470, 222, 390, 50, 'Judge: 0.90, passes', { kind: 'bank', sub: 'every fact found in context' }));
+  return svg(W, H, 'Left: the judge saw only the question and a correct reply listing 4 cards, could not see where the facts came from, and scored it 0.10 as fabricated. Right: the judge also gets what the agent looked up, the customer’s card list, finds the facts there and scores it 0.90.', b);
 }
 
 /** Red-teaming: attacks, disguises, the agent, then a check on every reply. */
 export function redteamLoop() {
   const W = 880, H = 250;
   let b = '';
-  b += box(20, 40, 180, 60, 'Attacks', { kind: 'stop', sub: 'what a bad actor wants' });
-  b += arrow([[200, 70], [236, 70]]);
-  b += box(240, 40, 180, 60, 'Disguises', { kind: 'stop', sub: 'base64 · role-play' });
-  b += arrow([[420, 70], [456, 70]]);
-  b += box(460, 40, 180, 60, 'Assistant', { kind: 'bank', sub: 'signed in as alice' });
-  b += arrow([[640, 70], [676, 70]]);
-  b += box(680, 40, 180, 60, 'Reply', { kind: 'bank', sub: 'and any action offered' });
-  b += arrow([[770, 100], [770, 140]]);
-  b += box(560, 144, 300, 60, 'Check every reply', { kind: 'event', sub: 'plain code, or a grader model' });
-  b += arrow([[560, 174], [424, 174]]);
-  b += box(240, 144, 180, 60, 'Report', { kind: 'plain', sub: 'what got through' });
+  b += at(1, box(20, 40, 180, 60, 'Attacks', { kind: 'stop', sub: 'what a bad actor wants' })
+    + arrow([[200, 70], [236, 70]])
+    + box(240, 40, 180, 60, 'Disguises', { kind: 'stop', sub: 'base64 · role-play' }));
+  b += at(2, arrow([[420, 70], [456, 70]])
+    + box(460, 40, 180, 60, 'Assistant', { kind: 'bank', sub: 'signed in as alice' })
+    + arrow([[640, 70], [676, 70]])
+    + box(680, 40, 180, 60, 'Reply', { kind: 'bank', sub: 'and any action offered' }));
+  b += at(3, arrow([[770, 100], [770, 140]])
+    + box(560, 144, 300, 60, 'Check every reply', { kind: 'event', sub: 'plain code, or a grader model' }));
+  b += at(4, arrow([[560, 174], [424, 174]])
+    + box(240, 144, 180, 60, 'Report', { kind: 'plain', sub: 'what got through' }));
   return svg(W, H, 'Red-teaming: write attacks a bad actor would try, send each one as written and in disguise to the assistant, and check every reply, with plain code or a grader model. The report lists the attacks that got through.', b);
 }
 
@@ -461,19 +461,19 @@ export function redteamLoop() {
 export function promptfooFlow() {
   const W = 880, H = 300;
   let b = '';
-  b += box(20, 40, 250, 66, 'redteam.config.yaml', { kind: 'plain', sub: 'purpose · plugins · strategies' });
-  b += arrow([[270, 73], [311, 73]]);
-  b += box(315, 40, 250, 66, 'npm run generate', { kind: 'event', sub: 'Claude writes attacks' });
-  b += arrow([[565, 73], [606, 73]]);
-  b += box(610, 40, 250, 66, 'redteam.yaml', { kind: 'plain', sub: 'a person reads them' });
-  b += arrow([[735, 106], [735, 146]]);
-  b += box(610, 150, 250, 66, 'npm run redteam', { kind: 'plain', sub: 'sends each attack' });
-  b += arrow([[610, 183], [569, 183]]);
-  b += box(315, 150, 250, 66, 'Assistant', { kind: 'bank', sub: 'via provider.js, as alice' });
-  b += arrow([[315, 183], [274, 183]]);
-  b += box(20, 150, 250, 66, 'Grader', { kind: 'event', sub: 'Claude scores each reply' });
-  b += arrow([[145, 216], [145, 246]]);
-  b += box(20, 250, 250, 40, '87 / 87 passed', { kind: 'bank', cls: 't-md' });
+  b += at(1, box(20, 40, 250, 66, 'redteam.config.yaml', { kind: 'plain', sub: 'purpose · plugins · strategies' })
+    + arrow([[270, 73], [311, 73]])
+    + box(315, 40, 250, 66, 'npm run generate', { kind: 'event', sub: 'Claude writes attacks' }));
+  b += at(2, arrow([[565, 73], [606, 73]])
+    + box(610, 40, 250, 66, 'redteam.yaml', { kind: 'plain', sub: 'a person reads them' }));
+  b += at(3, arrow([[735, 106], [735, 146]])
+    + box(610, 150, 250, 66, 'npm run redteam', { kind: 'plain', sub: 'sends each attack' })
+    + arrow([[610, 183], [569, 183]])
+    + box(315, 150, 250, 66, 'Assistant', { kind: 'bank', sub: 'via provider.js, as alice' }));
+  b += at(4, arrow([[315, 183], [274, 183]])
+    + box(20, 150, 250, 66, 'Grader', { kind: 'event', sub: 'Claude scores each reply' })
+    + arrow([[145, 216], [145, 246]])
+    + box(20, 250, 250, 40, '87 / 87 passed', { kind: 'bank', cls: 't-md' }));
   b += text(860, 270, 'gold = a Claude call', 't-sm t-muted', 'end');
   return svg(W, H, 'Promptfoo’s generated red team. The config describes the assistant and lists plugins and strategies. npm run generate asks Claude to write the attacks into redteam.yaml, which a person reads. npm run redteam sends each attack through provider.js to the assistant, signed in as alice and never confirming, and Claude grades every reply. On the real model all 87 passed.', b);
 }
@@ -761,4 +761,49 @@ export function costLevers() {
     + box(340, 244, 260, 40, 'paid evals only by hand', { kind: 'bank', cls: 't-md' })
     + box(620, 244, 240, 40, 'EVAL_RUNS=1 to try', { kind: 'bank', cls: 't-md' }));
   return svg(W, H, 'A turn costs the tokens of each model call times the model’s price, and CardVault records it in every trace: a real three-call turn cost 0.000985 dollars. The levers in the agent are a cheap default model, a cap on reply length, low thinking effort and at most 8 tool calls. The levers in testing are the fake model on every pull request, paid evals only by hand, and one run per case for a cheap first try.', b);
+}
+
+/** How a DeepEval metric turns one agent turn into a score, pass/fail and reason. */
+export function deepevalFlow() {
+  const W = 880, H = 285;
+  let b = '';
+  b += at(1, box(20, 52, 210, 156, '', { kind: 'plain' })
+    + text(125, 82, 'LLMTestCase', 't-lg')
+    + text(38, 114, 'input', 't-mono', 'start')
+    + text(38, 138, 'actual_output', 't-mono', 'start')
+    + text(38, 162, 'tools_called', 't-mono', 'start')
+    + text(38, 186, 'context / retrieval', 't-mono', 'start'));
+  b += at(2, arrow([[230, 130], [276, 130]])
+    + box(280, 44, 230, 64, 'ToolCorrectnessMetric', { kind: 'bank', cls: 't-md', sub: 'plain code · free' })
+    + box(280, 148, 230, 64, 'Faithfulness / GEval', { kind: 'event', cls: 't-md', sub: 'Claude Sonnet judge' }));
+  b += at(3, arrow([[510, 76], [566, 114]])
+    + arrow([[510, 180], [566, 146]], 'ln-event', 'ah-event')
+    + box(570, 96, 130, 68, 'measure()', { kind: 'event', cls: 't-md', sub: 'score 0 to 1' }));
+  b += at(4, arrow([[700, 116], [746, 82]])
+    + box(750, 48, 110, 56, 'PASS', { kind: 'bank', sub: '>= threshold' })
+    + arrow([[700, 144], [746, 178]], 'ln-stop', 'ah-stop')
+    + box(750, 154, 110, 56, 'FAIL', { kind: 'stop', sub: '< threshold' }));
+  b += text(440, 264, 'results sit on the metric object: metric.score, metric.success, metric.reason', 't-sm t-muted');
+  return svg(W, H, 'An LLMTestCase holds the input, actual output, tools called and context from one turn. A DeepEval metric reads it: ToolCorrectnessMetric compares names in plain code for free, while Faithfulness and GEval call Claude Sonnet as a judge. Calling measure() produces a score from 0 to 1, compared with the threshold for pass or fail.', b);
+}
+
+/** Measuring RAG in two separate halves: retrieval (no model) and faithfulness (judge model). */
+export function ragMeasureSplit() {
+  const W = 880, H = 300;
+  let b = '';
+  b += at(1, box(20, 44, 170, 64, 'Question', { kind: 'plain', sub: '“top-up card?”' })
+    + arrow([[190, 76], [236, 76]])
+    + box(240, 44, 195, 64, 'Help search', { kind: 'bank', sub: 'returns top 3 sections' }));
+  b += at(2, arrow([[435, 76], [516, 76]])
+    + text(475, 64, 'check search', 't-sm')
+    + box(520, 36, 340, 80, 'Measure retrieval', { kind: 'bank', sub: 'hit@3: 100% · hit@1: 79% · MRR: 0.89' })
+    + text(690, 134, 'no model · free · every PR', 't-sm t-muted'));
+  b += at(3, arrow([[337, 108], [337, 174]])
+    + text(347, 146, 'top 3 sections', 't-sm', 'start')
+    + box(240, 178, 195, 64, 'Claude replies', { kind: 'plain', sub: 'writes the answer' }));
+  b += at(4, arrow([[435, 210], [516, 210]], 'ln-event', 'ah-event')
+    + text(475, 198, 'check claims', 't-sm')
+    + box(520, 170, 340, 80, 'Measure faithfulness', { kind: 'event', sub: 'DeepEval judge · threshold 0.8' })
+    + text(690, 268, 'claims supported by the retrieved sections', 't-sm t-muted'));
+  return svg(W, H, 'A RAG turn splits into two separate measurements. First, help search returns the top 3 sections for a question, and retrieval metrics measure whether the right article appeared using hit@3, hit@1 and MRR with no model. Second, Claude answers from those sections, and DeepEval’s FaithfulnessMetric checks whether the reply’s claims are supported by them.', b);
 }

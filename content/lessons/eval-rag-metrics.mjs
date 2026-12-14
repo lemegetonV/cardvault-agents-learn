@@ -1,33 +1,55 @@
-import { code, lines, terminal, keyIdea, mixUp, testerEye, pyNote, table, checkYourself, interview } from '../../src/components.mjs';
+import { terminal, keyIdea, mixUp, pyNote, testerEye, checkYourself, interview } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
+import { ragMeasureSplit } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 11,
-  lede: 'A RAG answer can go wrong in two separate places. The search can bring back the wrong help sections, or the model can be given the right sections and still say something they do not support. A single “was the answer good?” score mixes the two up, so you cannot tell which part to fix. This lesson measures each part on its own: retrieval with a fixed question set and no model, and the answer with DeepEval’s faithfulness metric.',
-  youWill: 'You will be able to explain hit rate at 3 and mean reciprocal rank, read CardVault’s retrieval eval, and say what faithfulness measures and what it does not.',
+  minutes: 10,
+  lede: 'A RAG answer can fail in two separate places: search returns the wrong help sections, or the model adds claims those sections do not support. One combined score hides which half broke, so CardVault measures retrieval and faithfulness separately.',
   body: `
-<h2>Two parts, two measures</h2>
-<p>In <a href="/learn/rag-what-and-why/">What RAG is and when you need it</a>, the assistant answered rules questions in two steps: search the help articles, then answer from the sections found. Each step can fail on its own:</p>
-${table(['Part', 'Failure', 'Measure'], [
-  ['Retrieval (the search)', 'The right section is not among the 3 returned', 'Hit rate at 3, ranked first, MRR: no model needed'],
-  ['Generation (the answer)', 'The reply adds things the sections do not say', 'Faithfulness: a judge model compares claims with the sections'],
-])}
-<p>Measuring them apart tells you where to work. A low retrieval score points at the articles, the chunking or the embedding model. A low faithfulness score with good retrieval points at the prompt or the model.</p>
+<h2>A moment in the chat</h2>
+<p>Customers rarely copy the bank’s own phrasing. Look at one question from CardVault’s retrieval test set. Press <b>Next message</b>.</p>
+${chat([
+  ['you', 'Can I put my top-up card in the wallet?'],
+  ['tool', 'search_help_articles', '{"query": "top-up card in wallet"}', 'Top 3 includes: Prepaid cards and the wallet'],
+  ['bot', 'Only credit and debit cards can be added to the checkout wallet, not prepaid cards.\n\nSource: Prepaid cards and the wallet'],
+  ['note', 'Two separate eval questions: did search find prepaid-cards, and did the reply stick strictly to what that section says?'],
+], { play: true, caption: 'Retold from CardVault’s retrieval question set: “top-up card” never appears in the prepaid article, so embeddings bridge the wording.' })}
+<p>In <a href="/learn/rag-what-and-why/">What RAG is and when you need it</a>, answering a policy question took two steps: retrieve sections, then generate a reply. Measuring each half separately tells you where to fix a failure: low retrieval points at articles, chunking or embeddings; low ${w('faithfulness')} with good retrieval points at the prompt or model.</p>
 
-<h2>Measuring the search</h2>
-<p>The search has no randomness: the same question always returns the same three sections. So it can be tested like ordinary code, with a fixed list of questions and the article that answers each one. CardVault has 24, written the way a customer would ask, mostly without the article’s own words:</p>
-${code({ title: 'evals/data/retrieval_questions.json', lang: 'json', src: `
-{"question": "Can I put my top-up card in the wallet?", "articles": ["prepaid-cards"]},
-{"question": "My payment didn't go through, how do I find out why?", "articles": ["why-was-my-payment-declined"]},
-{"question": "It says I don't have enough money on the card", "articles": ["insufficient-funds", "limits-and-available"]},
-` })}
-<p>“Top-up card” never appears in the prepaid article; finding it anyway is what embeddings are for. When two articles both answer a question, either counts.</p>
-<p>Three numbers describe how well the search does:</p>
-<ul>
-<li><strong>Hit rate at 3</strong>: the share of questions where a right article is somewhere in the top 3. The model only sees those 3, so this is the number that matters most.</li>
-<li><strong>Ranked first</strong>: the share where the very first result is right.</li>
-<li><strong>Mean reciprocal rank (MRR)</strong>: score each question 1 if the right article is first, 1/2 if second, 1/3 if third, 0 if missing, then average. One number that rewards ranking the right section higher.</li>
-</ul>
-${code({ title: 'evals/test_retrieval.py', src: `
+<h2>The idea in one picture</h2>
+<p>Press <b>Start</b> to see how one RAG turn splits into a free retrieval check and a judge-scored faithfulness check.</p>
+${walk({
+  id: 'rag-measure-split',
+  svg: ragMeasureSplit(),
+  steps: [
+    { title: 'Search returns top 3', note: 'A customer-worded question goes to `search_help_articles`, which returns the 3 nearest sections.' },
+    { title: 'Measure retrieval (no model)', note: 'Compare those 3 article ids against the expected article list: **hit@3** (100%), **hit@1** (79%) and **MRR** (0.89). Free and deterministic, so it runs on every PR.' },
+    { title: 'Claude writes the reply', note: 'In a full chat turn, Claude reads those exact 3 sections and drafts the customer’s answer.' },
+    { title: 'Measure faithfulness (judge)', note: 'DeepEval’s `FaithfulnessMetric` extracts the reply’s claims and checks what share the retrieved sections support (threshold `0.8`).' },
+  ],
+})}
+
+<h2>Try it small</h2>
+<p>Three numbers sum up retrieval quality: <strong>hit@3</strong> (right article anywhere in the top 3), <strong>hit@1</strong> (ranked first), and ${w('mrr')} (average of <code>1 / rank</code>, or <code>0</code> if missed). Notice <code>enumerate(returned, start=1)</code> starts counting at 1 so positions are ranks.</p>
+${runPy({
+  file: 'retrieval_hit.py',
+  output: `rank 1     Top-up card in wallet?
+rank 2     Why was payment declined?
+rank None  Why was I logged out?
+rank 1     Not enough money on card
+hit@1: 50%, hit@3: 75%, MRR: 0.625`,
+  task: '<p>In the third case (“Why was I logged out?”), replace <code>"verify-email-and-phone"</code> with <code>"session-timeout"</code> (3rd place) and press <b>Run</b>. Watch <code>hit@3</code> reach 100%, <code>hit@1</code> stay 50%, and <code>MRR</code> climb from 0.625 to 0.708.</p>',
+})}
+${predict('Search returns the right article, and the assistant replies only: “I am not sure.” What does `FaithfulnessMetric` give it?', '<p><b>A high score (up to 1.0).</b> Saying “I am not sure” makes no unsupported claims. That is why faithfulness is paired with facts, citations and the support-quality judge, never used alone.</p>')}
+
+<h2>See it in CardVault</h2>
+<p>CardVault’s <code>evals/data/retrieval_questions.json</code> holds 24 customer-worded questions with their right article ids. Because search has no model and no randomness, <code>test_retrieval.py</code> runs on every pull request. Click the numbered stops.</p>
+${codeWalk({
+  title: 'evals/test_retrieval.py',
+  src: `
+MIN_FOUND_IN_TOP_3 = 0.9  # at least 9 questions in 10 find a right article in the top 3
+
+
 def rank_of_first_right_article(question):
     """1 if the best result is from a right article, 2 or 3 if a lower one is, None if none."""
     results = client.help_search(question["question"])
@@ -49,82 +71,84 @@ def test_the_search_finds_the_right_article():
 
     missed = [question for question, rank in ranks.items() if rank is None]
     assert found_rate >= MIN_FOUND_IN_TOP_3, f"not found in the top 3: {missed}"
-` })}
-${lines([
-  ['client.help_search(question["question"])', '<p>Runs the same search the tool uses, through a test-only endpoint, without any model.</p>'],
-  ['enumerate(results, start=1)', '<p>Loops over the results and numbers them 1, 2, 3 as it goes, so <code>position</code> is the rank.</p>'],
-  ['{q["question"]: rank_of_first_right_article(q) for q in QUESTIONS}', '<p>A <strong>dictionary comprehension</strong>: like a list comprehension, but it builds a dictionary, here question text to rank.</p>'],
-  ['found.count(1)', '<p>Counts how many items of the list equal 1, the questions answered by the first result.</p>'],
-  ['sum(1 / r for r in found)', '<p>Adds 1/rank for every found question. Missing questions add nothing, which is the 0 in the definition, and dividing by all 24 averages them in.</p>'],
-  ['assert found_rate >= MIN_FOUND_IN_TOP_3', '<p>The bar is 0.9: at least 9 questions in 10 must find a right article in the top 3. Ranked first and MRR are printed to watch over time, not asserted.</p>'],
-])}
+`,
+  notes: [
+    ['client.help_search(', '<p>Calls the exact same vector search the tool uses, via a test endpoint, with zero model calls.</p>'],
+    ['ranks = {q["question"]:', '<p>A <strong>dictionary comprehension</strong>: like a list comprehension, building a dictionary mapping each question to its rank.</p>'],
+    ['found.count(1)', '<p>Counts how many questions hit on the very first result (<code>hit@1</code>).</p>'],
+    ['sum(1 / r for r in found)', '<p>Adds <code>1 / rank</code> for found questions; missed ones add 0, and dividing by <code>len(QUESTIONS)</code> averages them in.</p>'],
+    ['assert found_rate >= MIN_FOUND_IN_TOP_3', '<p>Gates on 90% in the top 3; ranked first and MRR are printed to watch trends. A second test in the same file verifies every listed article id exists.</p>'],
+  ],
+})}
 ${terminal([['pytest test_retrieval.py -v -s', `test_retrieval.py::test_the_search_finds_the_right_article
 found in top 3: 100%, ranked first: 79%, MRR: 0.89
 PASSED
 test_retrieval.py::test_every_listed_article_exists PASSED`]], 'Terminal (real output, shortened)')}
-${pyNote('<p><code>-s</code> tells pytest to show what tests <code>print</code>. Without it, pytest captures the output and shows it only when a test fails.</p>')}
-<p>Every question finds a right article in the top 3, and 19 of 24 (79%) get it first. The second test checks that every article named in the question file exists, so a typo in the file is not mistaken for a search failure. Because there is no model, both run on every pull request; when someone rewrites a help article, this is the check that it can still be found.</p>
-${mixUp('<p>“100% found means retrieval is solved.” It means these 24 questions work. Real customers will word things in ways nobody wrote down. Grow the question list from real traffic, especially from questions where the assistant said it did not know.</p>')}
-
-<h2>Measuring the answer: faithfulness</h2>
-<p>Good sections do not guarantee a good answer. The model can blend in general knowledge, or a rule from a different bank, and sound just as sure. <strong>Faithfulness</strong> measures whether the reply says only what the sections it was given support. DeepEval’s <code>FaithfulnessMetric</code> asks the judge model to list the claims in the reply, checks each claim against the sections, and scores the share of claims that are supported. CardVault requires 0.8.</p>
-<p>The metric needs the exact sections the agent saw, in the test case’s <code>retrieval_context</code>. The trace keeps each search’s query, and the search is deterministic, so the eval runs the same searches again:</p>
-${code({ title: 'evals/test_golden.py', src: `
+${pyNote('<p><code>-s</code> tells pytest to print <code>print(...)</code> lines even when tests pass; without it pytest hides output unless a test fails.</p>')}
+<p>For the generation half, <code>test_golden.py</code> replays each search query saved in the ${w('trace')} so DeepEval’s <code>FaithfulnessMetric</code> (threshold <code>0.8</code>) sees the exact same sections Claude saw:</p>
+${codeWalk({
+  title: 'evals/test_golden.py',
+  src: `
 def help_sections_seen(turn):
-    ...
+...
     sections = []
     for step in turn["steps"]:
         if step.get("name") == "search_help_articles":
             for result in client.help_search(step["input"]["query"]):
                 sections.append(f"{result['title']} / {result['section']}: {result['text']}")
     return sections
-` })}
-${code({ title: 'evals/test_golden.py', src: `
-test_case = LLMTestCase(
-    input=case["question"], actual_output=reply["reply"], retrieval_context=sections or None
-)
-if case.get("source") and sections:
-    metric = judge.faithfulness()
-    metric.measure(test_case)
-    checks["faithful"] = (metric.success, f"{metric.score:.2f}: {metric.reason}")
-` })}
-${lines([
-  ['step["input"]["query"]', '<p>The words the model searched with, kept in the trace. The model often rewrites the customer’s question into a shorter search, so using the trace’s query is what makes the sections match.</p>'],
-  ['retrieval_context=sections or None', '<p>The sections as a list of strings, the field faithfulness reads. If no search happened, <code>None</code>.</p>'],
-  ['if case.get("source") and sections:', '<p>Faithfulness only runs on help-article cases that actually searched. For an account-data answer there are no sections to be faithful to; the judge’s context covers those.</p>'],
-])}
-<p>Faithfulness has a blind spot worth knowing: a reply that says nothing can be perfectly faithful. “I am not sure” contains no unsupported claims. That is why it is one check among eight, next to the facts, the cited source and the judge’s quality score, and never the only one.</p>
-
-${keyIdea('<p>Measure RAG in two parts. Retrieval: a fixed question set with the right articles, scored by hit rate at 3, ranked first and MRR, no model needed. Generation: faithfulness, the share of the reply’s claims that the retrieved sections support. Separate scores tell you which part to fix.</p>')}
-
-${testerEye('<p>The retrieval eval is a classic data-driven test: inputs, expected outputs, an aggregate bar. Treat the question file like test data that grows: add every question a real customer asked that the search got wrong.</p>')}
+...
+    sections = help_sections_seen(turn)
+    test_case = LLMTestCase(
+        input=case["question"], actual_output=reply["reply"], retrieval_context=sections or None
+    )
+    if case.get("source") and sections:
+        metric = judge.faithfulness()
+        metric.measure(test_case)
+        checks["faithful"] = (metric.success, f"{metric.score:.2f}: {metric.reason}")
+`,
+  notes: [
+    ['step["input"]["query"]', '<p>Uses the query Claude actually searched with, because the model often rewrites the customer’s question into shorter terms.</p>'],
+    ['retrieval_context=sections or None', '<p><code>FaithfulnessMetric</code> reads <code>retrieval_context</code> as a list of text strings.</p>'],
+    ['if case.get("source") and sections:', '<p>Runs only on help-article cases that searched; account-data answers have no help sections and are checked by the judge’s <code>context</code> instead.</p>'],
+  ],
+})}
+${mixUp('<p>“100% hit@3 means retrieval is solved.” It means these 24 questions pass. Real customers phrase questions in unexpected ways, so keep growing <code>retrieval_questions.json</code> from real missed turns.</p>')}
+${keyIdea('<p>Measure RAG in two halves. Retrieval uses fixed questions with hit@3, hit@1 and MRR (free, no model, every PR). Generation uses faithfulness against the exact retrieved sections. Separate scores point straight to what needs fixing.</p>')}
+${testerEye('<p>The retrieval eval is classic data-driven testing: inputs, expected ids, an aggregate threshold. Whenever someone edits a help article in <a href="/learn/rag-chunks-and-search/">Chunking and search</a>, this test proves customers can still find it.</p>')}
 
 ${checkYourself([
   {
-    q: 'Over 4 questions the right article ranks 1st, 2nd, missing and 1st. What is the MRR?',
-    options: ['0.75', '0.625', '0.5', '1.0'],
+    q: 'Over 4 questions, the right article ranks 1st, 2nd, missing, and 1st. What is the MRR?',
+    options: ['0.75', '0.625', '0.50', '1.0'],
     answer: 1,
-    why: '<p>(1 + 1/2 + 0 + 1) / 4 = 2.5 / 4 = 0.625. The missing question counts as 0 but still counts in the average.</p>',
+    why: '<p><code>(1 + 1/2 + 0 + 1) / 4 = 2.5 / 4 = 0.625</code>. The missing question contributes 0, yet still counts in the denominator of 4 (ignoring it would wrongly give 0.833; 0.75 is hit@3, not MRR).</p>',
   },
   {
-    q: 'Retrieval finds the right section, but the reply adds a fee that no article mentions. Which measure catches it?',
-    options: ['Hit rate at 3', 'MRR', 'Faithfulness', 'Tool correctness'],
+    q: 'Retrieval finds the right article, but the reply invents a $25 fee not mentioned in it. Which measure catches this?',
+    options: ['Hit@3', 'MRR', 'Faithfulness', 'Tool correctness'],
     answer: 2,
-    why: '<p>Retrieval was fine; the answer added an unsupported claim. Faithfulness checks each claim against the sections and would mark the fee as unsupported.</p>',
+    why: '<p>Hit@3 and MRR only grade search results, and tool correctness only checks tool names. Faithfulness checks every claim in the reply against the retrieved sections and flags the invented fee.</p>',
   },
   {
-    q: 'Why can the retrieval eval run on every pull request?',
-    options: ['It uses the fake model', 'No model is involved, so it is free and gives the same result every run', 'It only has 2 tests', 'It skips on CI'],
+    q: 'Why can CardVault run `test_retrieval.py` on every pull request?',
+    options: ['It uses the fake model', 'No language model runs, so it is free and gives the same result every time', 'It skips failing questions', 'It runs only once a month'],
     answer: 1,
-    why: '<p>The search embeds text locally and queries Postgres. No language model answers, so there is no cost and no randomness.</p>',
+    why: '<p>Retrieval embeds queries locally and queries Postgres with zero LLM calls, so it costs nothing and never varies. It does not need the fake model and checks all 24 questions every time.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>In <code>toys/retrieval_hit.py</code>, collect every missed question (where <code>rank is None</code>) into a list and print it, just like <code>test_retrieval.py</code> does when an assertion fails.</p>',
+  hint: '<p>Zip or loop over <code>CASES</code> and <code>ranks</code>, or build <code>missed = [q for (q, _, _), r in zip(CASES, ranks) if r is None]</code> and print <code>"missed:", missed</code>.</p>',
+  answer: '<pre><code>missed = [q for (q, _, _), r in zip(CASES, ranks) if r is None]\nprint("missed:", missed)</code></pre><p>It prints <code>missed: [\'Why was I logged out?\']</code>, showing immediately which question needs a better heading or wording in its help article.</p>',
+})}
+
 ${interview({
-  say: `<p>“I measure RAG in two parts. For retrieval, 24 customer-worded questions with their right articles, scored by hit rate at 3, ranked first and MRR; it needs no model, so it runs on every PR: 100% in the top 3, 79% first, MRR 0.89. For generation, DeepEval faithfulness on the help-article cases, using the exact sections the agent retrieved, with a 0.8 bar. Separate scores tell me whether to fix the search or the prompt.”</p>`,
+  say: '<p>“I split RAG evaluation into retrieval and generation. For retrieval, 24 customer-worded questions run against vector search with no model on every PR, tracking hit@3 (100%), hit@1 (79%) and MRR (0.89). For generation, DeepEval’s FaithfulnessMetric checks each help-article reply against the exact chunks retrieved, with a 0.8 threshold. Separating the two tells me whether to fix search or the prompt.”</p>',
   qa: [
-    ['What is MRR and why use it?', '<p>Mean reciprocal rank: average of 1 divided by the position of the first right result, 0 when missing. It rewards putting the right section first, which a plain hit rate does not.</p>'],
-    ['Is a faithful answer always a good answer?', '<p>No. A reply can be faithful and useless, for example “I am not sure”, or faithful but answer the wrong question. Pair it with checks for the expected facts, the cited source and answer quality.</p>'],
+    ['What is MRR and why track it alongside hit@3?', '<p>Mean reciprocal rank averages <code>1 / rank</code> of the first right result (0 if missing). Hit@3 treats rank 1 and rank 3 identically; MRR rewards ranking the best section first.</p>'],
+    ['Is a 1.0 faithfulness score enough to call a RAG answer good?', '<p>No. A reply like “I am not sure” has zero unsupported claims and scores 1.0 while failing the customer. Pair faithfulness with fact checks, citations and support-quality grading.</p>'],
   ],
 })}
 `,

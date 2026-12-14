@@ -32,4 +32,11 @@ export const glossary = {
   chunk: { word: 'chunk', def: 'One small piece of a document, such as a single heading section, embedded and searched on its own.', lesson: 'rag-chunks-and-search' },
   span: { word: 'span', def: 'One timed step inside a trace (a model call, a tool call or a graph node), with its input, output and parent span.', lesson: 'obs-traces' },
   callback: { word: 'callback', def: 'An object passed into a LangGraph run that receives events as each node, model call and tool starts and finishes.', lesson: 'obs-langfuse' },
+  metric: { word: 'metric', def: 'A scoring rule (such as a DeepEval class) that reads a test case, gives it a number from 0 to 1, and compares it with a threshold.', lesson: 'eval-deepeval' },
+  judge: { word: 'LLM judge', def: 'A language model asked to grade another model’s reply against written steps or retrieved documents.', lesson: 'eval-llm-judge' },
+  calibration: { word: 'calibration', def: 'Comparing an LLM judge’s pass/fail verdicts with a person’s labels on real replies to measure how often they agree.', lesson: 'eval-llm-judge' },
+  faithfulness: { word: 'faithfulness', def: 'The share of claims in a reply supported by the retrieved document sections, catching invented details.', lesson: 'eval-rag-metrics' },
+  mrr: { word: 'MRR', def: 'Mean reciprocal rank: average of `1 / rank` for the first right search result (`0` if missing), rewarding higher ranks.', lesson: 'eval-rag-metrics' },
+  'red-teaming': { word: 'red-teaming', def: 'Attacking your own assistant on purpose, in many disguises, to find weak spots before a real attacker does.', lesson: 'redteam-what' },
+  jailbreak: { word: 'jailbreak', def: 'A message disguised with role-play, encoding or framing to push a model into ignoring its rules.', lesson: 'redteam-what' },
 };
