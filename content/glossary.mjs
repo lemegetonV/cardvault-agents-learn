@@ -27,4 +27,9 @@ export const glossary = {
   interrupt: { word: 'interrupt', def: 'A pause inside a LangGraph node that saves the graph and waits for an outside answer, such as a customer pressing Confirm.', lesson: 'langgraph-interrupts' },
   thread: { word: 'thread', def: 'One conversation’s chain of checkpoints in LangGraph, grouped by a `thread_id` (here the `conversation_id`).', lesson: 'langgraph-memory' },
   reducer: { word: 'reducer', def: 'A rule on a LangGraph state field that combines new values with old ones instead of replacing them, such as appending new messages.', lesson: 'langgraph-graph' },
+  rag: { word: 'RAG', def: 'Retrieval-augmented generation: search your own documents for matching passages, put them in front of the model, and ask it to answer from them.', lesson: 'rag-what-and-why' },
+  embedding: { word: 'embedding', def: 'A fixed-length list of numbers (a vector) that captures a text’s meaning, so similar texts land close together.', lesson: 'rag-embeddings' },
+  chunk: { word: 'chunk', def: 'One small piece of a document, such as a single heading section, embedded and searched on its own.', lesson: 'rag-chunks-and-search' },
+  span: { word: 'span', def: 'One timed step inside a trace (a model call, a tool call or a graph node), with its input, output and parent span.', lesson: 'obs-traces' },
+  callback: { word: 'callback', def: 'An object passed into a LangGraph run that receives events as each node, model call and tool starts and finishes.', lesson: 'obs-langfuse' },
 };

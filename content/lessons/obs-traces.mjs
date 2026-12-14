@@ -1,77 +1,89 @@
-import { code, lines, terminal, figure, keyIdea, mixUp, testerEye, pyNote, checkYourself, interview } from '../../src/components.mjs';
+import { code, keyIdea, mixUp, pyNote, testerEye, checkYourself, interview } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { spanWaterfall } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'A reply tells you what the agent said. It does not tell you how it got there: which tools it called, what came back, how long each step took or what it cost. When an answer is wrong, slow or expensive, those are the facts you need. This lesson builds a tiny tracer in plain Python to show what a trace is, then looks at the trace CardVault already keeps and what it cannot do on its own.',
-  youWill: 'You will be able to explain what traces and spans are, read a trace as a tree of steps, and say what questions a trace answers for a developer and a tester.',
+  minutes: 9,
+  lede: 'A chat reply shows what the assistant said, never how it got there. When an answer is wrong, slow or expensive, you need to see which tools ran, what came back, and how long each step took. Build a tiny tracer in plain Python, then inspect the trace CardVault already stores.',
   body: `
-<h2>The problem: a reply hides its path</h2>
-<p>In the RAG lessons, the real model once suggested paying with a card that was not in the customer’s wallet. The reply alone looked confident and reasonable. What showed the cause was the record of its steps: it had called <code>list_cards</code>, which does not show wallet status, and never called <code>get_wallet_status</code>. Without that record you can only guess.</p>
-<p>Being able to answer questions about what a system did, from data it recorded while running, is called <strong>observability</strong>. For an agent the questions are nearly always the same three. What did it do? How long did each step take? What did it cost?</p>
+<h2>A moment in the chat</h2>
+<p>Remember the real-model mistake from <a href="/learn/rag-citations/">Answers with citations</a>? Without looking behind the reply, it sounded completely confident. Press <b>Next message</b>.</p>
+${chat([
+  ['you', 'My last payment was declined. What should I do?'],
+  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'Tailspin Air, INSUFFICIENT_FUNDS'],
+  ['tool', 'list_cards', '{}', 'Lists CREDIT ending 7380 (does NOT show wallet status)'],
+  ['bot', 'Your debit card did not have enough available. You could pay with your CREDIT card ending 7380 instead.'],
+  ['note', 'Why was that wrong? Card 7380 is not in alice’s wallet. Only the trace showed that get_wallet_status never ran.'],
+], { play: true, caption: 'Retold from a real Claude Haiku run, wording shortened. The trace showed which tool was called and which one was missed.' })}
+<p>Answering questions about what a system did from data it recorded while running is called <strong>observability</strong>. For an agent, three questions come up every day: what did it do, how long did each step take, and what did it cost?</p>
 
-<h2>Toy first: a tracer in 25 lines</h2>
-<p>A <strong>trace</strong> is the record of one piece of work, here one chat turn. It is made of <strong>spans</strong>: one span per step, with its name, its input and output, when it started and how long it took. A span started while another is running belongs to it, so a trace is a tree. This toy records spans with a decorator (you met <code>@</code> decorators in <a href="/learn/py-classes/">Classes, type hints and @</a>):</p>
-${code({ title: 'toys/toy_tracer.py', src: `
-spans = []    # every finished step (a "span"), in the order it finished
-running = []  # the steps still running; the last one is the parent of any new step
+<h2>The idea in one picture</h2>
+<p>A ${w('trace')} records one whole turn as a tree of ${w('span', 'spans')}. Each span is one timed step with its input, output and parent. Press <b>Start</b> to see one turn unfold on a timeline.</p>
+${walk({
+  id: 'span-waterfall',
+  svg: spanWaterfall(),
+  steps: [
+    { title: 'Parent span', note: '`chat_turn` wraps the whole turn from start to finish (about 700 ms here).' },
+    { title: 'Think', note: 'The first `call_model` runs inside `chat_turn` (~300 ms) and asks for a tool.' },
+    { title: 'Act', note: '`list_wallet_transactions` runs next (~100 ms), also a child of `chat_turn`.' },
+    { title: 'Observe and answer', note: 'The second `call_model` (~300 ms) reads the result and writes the reply. Notice the model accounts for most of the time.' },
+  ],
+})}
+${mixUp('<p>“A trace is just a log.” A log is a flat list of independent lines. A trace links every span to its parent and timing, so you can see which step caused which and exactly where time was spent. Logs and traces answer different questions.</p>')}
 
+<h2>Try it small</h2>
+<p><code>toys/toy_tracer.py</code> builds a working tracer in plain Python using a decorator (<code>@traced</code>, from <a href="/learn/py-classes/">Classes, type hints and @</a>) and <code>try … finally</code> (from <a href="/learn/py-errors/">When things go wrong</a>). Three small new constructs appear:</p>
+<ul>
+<li><code>*args</code> collects any arguments passed to the decorated function so <code>run</code> wraps any function.</li>
+<li><code>running[-1]</code> reads the last item in a list, which is the currently active parent span.</li>
+<li><code>time.monotonic()</code> is a clock that only moves forward, built for measuring elapsed time.</li>
+</ul>
+${runPy({
+  file: 'toy_tracer.py',
+  output: `It was declined: not enough money on the card.
+chat_turn 711 ms
+  call_model 305 ms
+  list_wallet_transactions 101 ms
+  call_model 305 ms
+4 spans`,
+  task: '<p>Change <code>time.sleep(0.1)</code> inside <code>list_wallet_transactions</code> to <code>time.sleep(0.4)</code> and press <b>Run</b>. Notice that both <code>list_wallet_transactions</code> and its parent <code>chat_turn</code> grow by roughly 300 ms (exact millisecond counts vary slightly each run).</p>',
+})}
+${pyNote('<p><code>show()</code> calls itself: that is <strong>recursion</strong>. It prints every span whose parent matches <code>parent</code>, then calls <code>show(span["id"], depth + 1)</code> to print that span’s children one level deeper, stopping naturally when a span has no children.</p>')}
+${predict('In `toys/toy_tracer.py`, suppose `list_wallet_transactions` raises `RuntimeError("bank down")` before returning. Does its span still get appended to `spans`?', '<p><b>Yes.</b> Recording <code>ms</code>, popping <code>running</code> and appending to <code>spans</code> all live in the <code>finally:</code> block, which runs even on an exception. The failing step is the exact one you most need to see.</p>')}
 
-def traced(function):
-    """A decorator: every call of the wrapped function becomes a span."""
-    def run(*args):
-        span = {
-            "id": len(spans) + len(running) + 1,
-            "name": function.__name__,
-            "parent": running[-1]["id"] if running else None,
-            "input": args,
+<h2>See it in CardVault</h2>
+<p>Every turn in CardVault builds a structured trace in <code>graph.py</code> and saves it in the <code>turns</code> table you met in <a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>. Click the numbered stops.</p>
+${codeWalk({
+  title: 'app/services/agent/graph.py',
+  src: `
+@dataclass
+class Turn:
+...
+    reply: str
+    pending: dict | None
+    steps: list[dict] = field(default_factory=list)
+
+    def trace(self, model: str, latency_ms: int) -> dict[str, Any]:
+        input_tokens = sum(s.get("input_tokens", 0) for s in self.steps)
+        output_tokens = sum(s.get("output_tokens", 0) for s in self.steps)
+        return {
+            "model": model,
+            "steps": self.steps,
+            "tool_calls": sum(1 for s in self.steps if s["type"] != "model_call"),
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "cost_usd": cost_usd(model, input_tokens, output_tokens),
+            "latency_ms": latency_ms,
+            "pending_action": self.pending,
         }
-        running.append(span)
-        started = time.monotonic()
-        try:
-            span["output"] = function(*args)
-            return span["output"]
-        finally:  # runs even if the function fails, so a failed step is still recorded
-            span["ms"] = round((time.monotonic() - started) * 1000)
-            running.pop()
-            spans.append(span)
-    return run
-` })}
-${lines([
-  ['def run(*args):', '<p>The new function that replaces the decorated one. <code>*args</code> collects whatever arguments the caller passes, so <code>run</code> works for any function.</p>'],
-  ['"parent": running[-1]["id"] if running else None', '<p>The parent is the step still running, the last item of <code>running</code> (<code>[-1]</code> is the last item of a list). When nothing is running, this is the top of the tree, so the parent is <code>None</code>.</p>'],
-  ['span["output"] = function(*args)', '<p>Calls the real function with the same arguments and keeps its result in the span.</p>'],
-  ['try: … finally:', '<p>The <code>finally</code> block runs whether the function returns or fails. So the time is recorded, and the span saved, even for a step that crashed: exactly the step you most want to see.</p>'],
-  ['time.monotonic()', '<p>A clock that only moves forward, made for measuring how long something took. The difference times 1000 is milliseconds.</p>'],
-])}
-<p>The rest of the file is a fake agent turn: a model call to <em>think</em>, a tool call to <em>act</em>, and a second model call to <em>observe</em> the result and answer, each marked <code>@traced</code>. The <code>time.sleep</code> calls stand in for waiting on the model and the bank:</p>
-${code({ title: 'toys/toy_tracer.py', src: `
-@traced
-def chat_turn(question):
-    call_model(question)                          # Think
-    found = list_wallet_transactions("DECLINED")  # Act
-    return call_model(question + " " + str(found))  # Observe, then answer
-
-
-def show(parent=None, depth=0):
-    """Print the spans as a tree: each step under the step that called it."""
-    for span in spans:
-        if span["parent"] == parent:
-            print("  " * depth + span["name"], str(span["ms"]) + " ms")
-            show(span["id"], depth + 1)
-` })}
-${terminal([['python toy_tracer.py', `It was declined: not enough money on the card.
-chat_turn 701 ms
-  call_model 300 ms
-  list_wallet_transactions 100 ms
-  call_model 300 ms
-4 spans`]], 'Terminal (real output)')}
-${pyNote('<p><code>show</code> calls itself: this is <strong>recursion</strong>. It prints the spans whose parent is <code>parent</code>, and for each one calls <code>show</code> again to print that span’s children one level deeper. It stops by itself when a span has no children.</p>')}
-${figure({ svg: spanWaterfall(), caption: 'The same trace on a timeline. The parent span covers its children; the gaps and long bars show where the time went.' })}
-<p>Two things are worth noticing. The turn took 701 ms, and 600 of them were the model: in a real agent, model calls are usually the slow and expensive part. And the tree shows the order and the cause of each step, which a flat log line per step would not.</p>
-
-<h2>The trace CardVault already keeps</h2>
-<p>Since the first agent lesson, every turn has stored a trace in the <code>turns</code> table: a list of steps with tokens, cost and time. Here is a real one, read through the test endpoint, shortened:</p>
+`,
+  notes: [
+    ['input_tokens = sum(', '<p>Adds token counts across every <code>model_call</code> step in the turn. Tool steps lack that key, so <code>.get(..., 0)</code> adds zero.</p>'],
+    ['"tool_calls": sum(1 for s', '<p>Counts every non-model step so tests and evals can assert how many tools ran.</p>'],
+    ['"cost_usd": cost_usd(', '<p>Uses the pricing helper from <a href="/learn/llm-cost/">What a call costs</a> to store the turn’s dollar cost alongside latency.</p>'],
+  ],
+})}
+<p>Tests read this record through <code>GET /test/conversations/{id}/trace</code>. Here is a real response (shortened):</p>
 ${code({ title: 'GET /test/conversations/74c86022-…/trace (real output, fake model)', lang: 'json', src: `
 {
   "trace_id": "077b657f-27d8-4c6d-9e58-99193748a526",
@@ -88,45 +100,42 @@ ${code({ title: 'GET /test/conversations/74c86022-…/trace (real output, fake m
   "langfuse_trace_id": "077b657f27d84c6d9e5899193748a526"
 }
 ` })}
-<p>It is good at what it was built for. Tests and evaluations can read it and check that the right tool ran with the right input. But it has limits:</p>
-<ul>
-<li><strong>It is flat.</strong> It lists our own steps, not what happened inside LangGraph or exactly what text was sent to the model.</li>
-<li><strong>It is one turn at a time.</strong> There is no way to ask “which conversations were slowest today?” or “what did all of this cost this week?” without writing SQL.</li>
-<li><strong>There is no screen.</strong> A developer debugging a bad answer wants to click through a conversation, not read JSON.</li>
-</ul>
-<p>Those gaps are what a tracing tool fills. CardVault uses Langfuse, the subject of the next lesson. The last field above, <code>langfuse_trace_id</code>, is the link between the two.</p>
-${mixUp('<p>“A trace is a log.” A log is a list of separate lines. A trace links its steps: every span knows its parent and its timing, so you can see which step caused which, and where the time went. Logs are still useful; traces answer different questions.</p>')}
-
-${keyIdea('<p>A trace records one piece of work as a tree of spans. Each span is one step with its input, output and time, and sits under the step that started it. For an agent, the spans are model calls and tool calls, and the trace answers what it did, how long it took and what it cost.</p>')}
-
-${testerEye('<p>A trace turns “the answer was wrong” into a question you can check: did it call the right tool, with the right input, and did the tool return the right data? Later, evaluations read traces automatically to check the steps as well as the reply, and to track cost and time per turn.</p>')}
+<p>CardVault’s own trace is ideal for automated assertions, yet it has three limits: it is <strong>flat</strong> (no LangGraph internals or exact full prompts), it looks at <strong>one turn at a time</strong> (cross-chat cost or latency needs SQL), and it has <strong>no web screen</strong>. The final field, <code>langfuse_trace_id</code>, connects it to Langfuse in <a href="/learn/obs-langfuse/">Langfuse</a>.</p>
+${keyIdea('<p>A trace is a tree of spans recording every model call and tool call in a turn, with inputs, outputs, tokens, cost and latency. It turns guessing from a reply into evidence you can inspect and test.</p>')}
+${testerEye('<p>Automated evaluations read traces to verify behaviour, not just wording: did the assistant call the right tool with the right arguments, stay within cost and latency budgets, and never skip a required check?</p>')}
 
 ${checkYourself([
   {
-    q: 'In the toy, list_wallet_transactions is called while chat_turn is running. What is its parent?',
-    options: ['None', 'chat_turn', 'The first call_model', 'The second call_model'],
+    q: 'In `toys/toy_tracer.py`, `list_wallet_transactions` starts while `chat_turn` is running. What is its parent?',
+    options: ['`None`', '`chat_turn`', 'The first `call_model`', 'The second `call_model`'],
     answer: 1,
-    why: '<p>The parent is whatever is still running when the span starts. The first <code>call_model</code> has already finished, so only <code>chat_turn</code> is in <code>running</code>.</p>',
+    why: '<p>The parent is whichever span is at the end of <code>running</code> when the child starts. The first <code>call_model</code> already finished and popped off <code>running</code>, the second has not started yet, and <code>chat_turn</code> is still active.</p>',
   },
   {
-    q: 'A tool raises an error halfway through. Does the toy still record its span?',
-    options: ['No, the function never returned', 'Yes, because the recording is in a finally block', 'Only if the tool catches the error itself', 'Only the parent is recorded'],
+    q: 'Why does `toy_tracer.py` record `span["ms"]` and append to `spans` inside `finally:`?',
+    options: ['To make the decorator run faster', 'So failed steps are still timed and recorded before the error propagates', 'Because Python forbids `return` outside `finally`', 'To hide exceptions from the caller'],
     answer: 1,
-    why: '<p><code>finally</code> runs whether the function returns or raises, so the failing step is saved with its time, then the error carries on to the caller.</p>',
+    why: '<p><code>finally</code> always runs whether the wrapped function returns or raises, ensuring crashed steps appear in the trace while still letting the exception propagate. It does not hide errors or speed up execution.</p>',
   },
   {
-    q: 'Which question does CardVault’s own turn trace not answer easily?',
-    options: ['Which tools ran in this turn', 'What this turn cost', 'Which conversations were slowest this week', 'How many tool calls this turn made'],
+    q: 'Which question is CardVault’s per-turn JSON trace NOT designed to answer on its own?',
+    options: ['Which tools ran in this turn', 'How much this turn cost', 'Which conversations were slowest across the whole week', 'How many tool calls this turn made'],
     answer: 2,
-    why: '<p>The turn trace is stored per turn. Questions across many conversations need a query over all of them, or a tracing tool with search and charts.</p>',
+    why: '<p>Each row in <code>turns</code> stores one turn’s tools, tool count and cost. Answering trends across many conversations requires SQL over all rows or a dedicated tracing UI like Langfuse.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>In <code>toys/toy_tracer.py</code>, change <code>show()</code> so it also prints each span’s <code>input</code> beside its name and duration, then run it to inspect the exact argument passed to <code>list_wallet_transactions</code>.</p>',
+  hint: '<p>Add <code>span["input"]</code> to the <code>print(…)</code> line inside <code>show()</code>.</p>',
+  answer: '<pre><code>print("  " * depth + span["name"], str(span["ms"]) + " ms", span["input"])</code></pre><p>Now <code>list_wallet_transactions</code> prints <code>(\'DECLINED\',)</code> next to its timing, showing how spans capture both latency and arguments in one tree.</p>',
+})}
+
 ${interview({
-  say: `<p>“Every agent turn is traced: a tree of spans, one per model call and tool call, with inputs, outputs, tokens, cost and time. When an answer is wrong I read the trace to see which tools ran and what they returned, instead of guessing from the reply. We keep our own trace per turn for tests and evaluations, and send the same turn to a tracing tool, Langfuse, for a UI and analysis across conversations.”</p>`,
+  say: '<p>“Every agent turn is traced as a tree of spans covering each model call and tool call with inputs, outputs, tokens, cost and timing. When an answer is wrong or slow I inspect the trace instead of guessing from the text. We keep a compact trace in Postgres for deterministic tests and evals, and mirror the full tree to Langfuse for debugging and cross-conversation analysis.”</p>',
   qa: [
-    ['What is the difference between a trace and a span?', '<p>A trace is one whole piece of work, such as one chat turn. A span is one step inside it, with a start, a duration, its input and output, and a parent. The spans form a tree under the trace.</p>'],
-    ['An agent’s answers have become slow. How do you find out why?', '<p>Look at traces of slow turns and see which spans take the time: usually model calls, sometimes a slow tool. Then check whether the turns make more calls than before, for example more tool calls or a longer prompt, which also shows up as more tokens.</p>'],
+    ['What is the difference between a trace and a span?', '<p>A trace is one whole unit of work, such as one chat turn. A span is a single timed step inside it with its own input, output and parent id, forming a tree under the trace.</p>'],
+    ['How do you debug an agent that suddenly became slow?', '<p>Inspect traces of slow turns to see which spans dominate the waterfall: usually model calls or a slow downstream API. Check whether turns are making extra tool calls or sending much larger prompts (higher input tokens).</p>'],
   ],
 })}
 `,
