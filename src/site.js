@@ -252,7 +252,7 @@
     }
     return pyReady;
   };
-  document.querySelectorAll('.runpy').forEach((box) => {
+  document.querySelectorAll('.runpy:not(.local)').forEach((box) => {
     const run = box.querySelector('.rp-run');
     const change = box.querySelector('.rp-change');
     const reset = box.querySelector('.rp-reset');
@@ -285,8 +285,13 @@
         py.setStderr({ batched: (t) => lines.push(t) });
         const ns = py.globals.get('dict')();
         outBox.classList.remove('empty', 'error');
+        const code = edit.hidden ? orig : edit.value;
         try {
-          await py.runPythonAsync(edit.hidden ? orig : edit.value, { globals: ns });
+          // Libraries that ship with Pyodide (fastapi, pydantic, httpx, sqlite3) load on first import.
+          status.textContent = 'Loading the libraries this program imports…';
+          await py.loadPackagesFromImports(code);
+          status.textContent = 'Running…';
+          await py.runPythonAsync(code, { globals: ns });
         } catch (err) {
           const msg = String(err.message || err).trim().split('\n');
           // Keep the useful end of the traceback: the line in the reader's code and the error.
