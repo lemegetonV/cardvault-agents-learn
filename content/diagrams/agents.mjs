@@ -95,22 +95,20 @@ export function agentLoop() {
 export function serviceMap() {
   const W = 880, H = 340;
   let b = '';
-  b += box(20, 140, 130, 64, 'Customer', { kind: 'plain', sub: 'with a login' });
-  b += arrow([[150, 172], [246, 172]]);
-  b += text(198, 162, 'POST /v1/chat', 't-mono');
-  b += box(250, 120, 190, 104, 'agent-service', { kind: 'bank', sub: 'port 8006' });
-  b += arrow([[345, 120], [345, 66]], 'ln', 'ah', { start: true });
-  b += box(260, 14, 170, 50, 'Claude', { kind: 'plain', sub: 'or the fake model' });
-  b += arrow([[345, 224], [345, 270]], 'ln', 'ah', { start: true });
-  b += box(260, 274, 170, 50, 'agent database', { kind: 'bank', sub: 'chats and traces' });
-  b += arrow([[440, 172], [560, 172]]);
-  b += text(500, 162, 'customer’s token', 't-sm');
-  b += `<rect class="zone" x="566" y="30" width="294" height="284" rx="16"/>`;
-  b += text(582, 56, 'The bank’s customer APIs', 't-sm', 'start');
-  b += box(590, 76, 250, 56, 'enrollment-service', { kind: 'bank', sub: 'get_wallet_status' });
-  b += box(590, 146, 250, 56, 'card-service', { kind: 'bank', sub: 'list_cards' });
-  b += box(590, 216, 250, 56, 'wallet-txn-service', { kind: 'bank', sub: 'list_wallet_transactions' });
-  return svg(W, H, 'The customer sends a chat message to agent-service. agent-service talks to Claude (or the fake model), stores chats and traces in its own database, and calls three bank services with the customer’s own token: enrollment for the wallet, card for cards, wallet-txn for purchases.', b);
+  b += at(1, box(20, 140, 130, 64, 'Customer', { kind: 'plain', sub: 'with a login' })
+    + arrow([[150, 172], [246, 172]]) + text(198, 162, 'POST /v1/chat', 't-mono')
+    + box(250, 120, 190, 104, 'agent-service', { kind: 'bank', sub: 'port 8006' }));
+  b += at(2, arrow([[345, 120], [345, 66]], 'ln', 'ah', { start: true })
+    + box(260, 14, 170, 50, 'Claude', { kind: 'plain', sub: 'or the fake model' }));
+  b += at(3, arrow([[440, 172], [560, 172]]) + text(500, 162, 'customer’s token', 't-sm')
+    + `<rect class="zone" x="566" y="30" width="294" height="284" rx="16"/>`
+    + text(582, 56, 'The bank’s customer APIs', 't-sm', 'start')
+    + box(590, 76, 250, 56, 'enrollment-service', { kind: 'bank', sub: 'get_wallet_status' })
+    + box(590, 146, 250, 56, 'card-service', { kind: 'bank', sub: 'list_cards' })
+    + box(590, 216, 250, 56, 'wallet-txn-service', { kind: 'bank', sub: 'list_wallet_transactions' }));
+  b += at(4, arrow([[345, 224], [345, 270]], 'ln', 'ah', { start: true })
+    + box(260, 274, 170, 50, 'agent database', { kind: 'bank', sub: 'chats and traces' }));
+  return svg(W, H, 'The customer sends a chat message to agent-service. agent-service talks to Claude (or the fake model), calls three bank services with the customer’s own token (enrollment for the wallet, card for cards, wallet-txn for purchases), and stores chats and traces in its own database.', b);
 }
 
 /** The agent code does not know which model it talks to. */
@@ -130,28 +128,27 @@ export function swapModel() {
 
 /** What FastAPI does with one request before and after your function runs. */
 export function fastapiRequest() {
-  const W = 880, H = 320;
+  const W = 880, H = 330;
   let b = '';
-  b += box(20, 120, 130, 70, 'Request', { kind: 'plain', sub: 'POST /v1/chat' });
-  b += arrow([[150, 155], [196, 155]]);
-  b += box(200, 120, 130, 70, 'Route', { kind: 'bank', sub: '@router.post' });
-  b += arrow([[330, 155], [376, 155]]);
-  b += box(380, 40, 170, 64, 'Depends(...)', { kind: 'bank', sub: 'who is the customer?' });
-  b += box(380, 206, 170, 64, 'ChatRequest', { kind: 'bank', sub: 'is the JSON valid?' });
-  b += arrow([[465, 104], [465, 202]], 'ln-mock', 'ah-mock', { start: true });
-  b += text(474, 160, 'both checked', 't-sm', 'start');
-  b += arrow([[550, 72], [606, 72]], 'ln-stop', 'ah');
-  b += box(610, 50, 110, 44, '401', { kind: 'stop', cls: 't-md' });
-  b += arrow([[550, 238], [606, 238]], 'ln-stop', 'ah');
-  b += box(610, 216, 110, 44, '422', { kind: 'stop', cls: 't-md' });
-  b += text(665, 116, 'no or bad token', 't-sm');
-  b += text(665, 284, 'bad body', 't-sm');
-  b += arrow([[465, 270], [465, 300], [800, 300], [800, 194]]);
-  b += text(630, 316, 'all good: call chat(body, request, customer)', 't-sm');
-  b += box(740, 120, 120, 70, 'chat()', { kind: 'bank', sub: 'your code' });
-  b += arrow([[800, 120], [800, 30], [100, 30], [100, 116]], 'ln-mock', 'ah-mock');
-  b += text(450, 22, 'ChatReply → JSON response', 't-sm');
-  return svg(W, H, 'FastAPI matches the request to a route, works out the customer with Depends and checks the JSON body against ChatRequest. A missing token gives 401, a bad body gives 422. Only when both pass does it call your chat function, and it turns the ChatReply it returns into a JSON response.', b);
+  b += at(1, box(20, 120, 130, 70, 'Request', { kind: 'plain', sub: 'POST /v1/chat' })
+    + arrow([[150, 155], [196, 155]])
+    + box(200, 120, 130, 70, 'Route', { kind: 'bank', sub: '@router.post' }));
+  b += at(2, arrow([[330, 140], [380, 80]])
+    + box(380, 40, 170, 64, 'Depends(...)', { kind: 'bank', sub: 'who is calling?' })
+    + arrow([[550, 72], [606, 72]], 'ln-stop', 'ah')
+    + box(610, 50, 110, 44, '401', { kind: 'stop', cls: 't-md' })
+    + text(665, 116, 'no or bad token', 't-sm'));
+  b += at(3, arrow([[330, 170], [380, 230]])
+    + box(380, 206, 170, 64, 'ChatRequest', { kind: 'bank', sub: 'is the JSON valid?' })
+    + arrow([[550, 238], [606, 238]], 'ln-stop', 'ah')
+    + box(610, 216, 110, 44, '422', { kind: 'stop', cls: 't-md' })
+    + text(665, 284, 'bad body', 't-sm'));
+  b += at(4, arrow([[465, 270], [465, 306], [800, 306], [800, 194]])
+    + text(632, 324, 'both pass: call chat(...)', 't-sm')
+    + box(740, 120, 120, 70, 'chat()', { kind: 'bank', sub: 'your code' })
+    + arrow([[800, 120], [800, 22], [85, 22], [85, 116]], 'ln-mock', 'ah-mock')
+    + text(450, 14, 'ChatReply → JSON response', 't-sm'));
+  return svg(W, H, 'FastAPI matches the request to a route, works out who is calling with Depends and checks the JSON body against ChatRequest. A missing token gives 401, a bad body gives 422. Only when both pass does it call your chat function, and it turns the ChatReply it returns into a JSON response.', b);
 }
 
 /** The agent database's three tables and how they link. */
@@ -184,19 +181,19 @@ export function asyncTimeline() {
   const W = 880, H = 300;
   let b = '';
   const bar = (x, y, w, label, kind) => box(x, y, w, 34, label, { kind, cls: 't-sm', rx: 6 });
-  b += text(20, 30, 'Without async: one request at a time', 't-md', 'start');
-  b += text(20, 70, 'alice', 't-sm', 'start');
-  b += bar(80, 50, 40, 'run', 'bank') + bar(120, 50, 230, 'waiting for Claude', 'plain') + bar(350, 50, 40, 'run', 'bank');
-  b += text(20, 112, 'bob', 't-sm', 'start');
-  b += bar(390, 92, 40, 'run', 'bank') + bar(430, 92, 230, 'waiting for Claude', 'plain') + bar(660, 92, 40, 'run', 'bank');
-  b += text(720, 114, 'bob waits for alice', 't-sm t-muted', 'start');
-  b += text(20, 180, 'With async: await lets the other request run', 't-md', 'start');
-  b += text(20, 220, 'alice', 't-sm', 'start');
-  b += bar(80, 200, 40, 'run', 'bank') + bar(120, 200, 230, 'await Claude', 'event') + bar(350, 200, 40, 'run', 'bank');
-  b += text(20, 262, 'bob', 't-sm', 'start');
-  b += bar(120, 242, 40, 'run', 'bank') + bar(160, 242, 230, 'await Claude', 'event') + bar(390, 242, 40, 'run', 'bank');
-  b += text(450, 264, 'both done in about half the time', 't-sm t-muted', 'start');
-  return svg(W, H, 'Without async, the process sits idle while alice waits for Claude, and bob starts only when she is done. With async, alice\'s request pauses at await, bob\'s request runs meanwhile, and both waits overlap.', b);
+  b += at(1, text(20, 30, 'No await: one request at a time', 't-md', 'start')
+    + text(20, 70, 'alice', 't-sm', 'start')
+    + bar(80, 50, 40, 'run', 'bank') + bar(120, 50, 230, 'waiting for Claude', 'plain') + bar(350, 50, 40, 'run', 'bank')
+    + text(20, 112, 'bob', 't-sm', 'start')
+    + bar(390, 92, 40, 'run', 'bank') + bar(430, 92, 230, 'waiting for Claude', 'plain') + bar(660, 92, 40, 'run', 'bank')
+    + text(720, 114, 'bob waits for alice', 't-sm t-muted', 'start'));
+  b += at(2, text(20, 180, 'await: the other request runs during the wait', 't-md', 'start')
+    + text(20, 220, 'alice', 't-sm', 'start')
+    + bar(80, 200, 40, 'run', 'bank') + bar(120, 200, 230, 'await Claude', 'plain') + bar(350, 200, 40, 'run', 'bank')
+    + text(20, 262, 'bob', 't-sm', 'start')
+    + bar(120, 242, 40, 'run', 'bank') + bar(160, 242, 230, 'await Claude', 'plain') + bar(390, 242, 40, 'run', 'bank')
+    + text(450, 264, 'both done in about half the time', 't-sm t-muted', 'start'));
+  return svg(W, H, 'Without await, the process sits idle while alice waits for Claude, and bob starts only when she is done. With await, alice\'s request pauses, bob\'s request runs meanwhile, and both waits overlap.', b);
 }
 
 /** Why a pause needs saved state: one action, two HTTP requests, minutes apart. */

@@ -1,139 +1,115 @@
-import { figure, code, terminal, keyIdea, testerEye, interview, table, lines, pyNote } from '../../src/components.mjs';
+import { keyIdea, testerEye, interview, checkYourself, terminal, mixUp } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { fastapiRequest } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 12,
-  lede: 'An agent on its own is a Python function. To be useful it must sit behind an API that a web page or a mobile app can call, with checks on who is calling and what they sent. In CardVault, and in most Python agent teams, that API is built with FastAPI. This lesson reads the agent’s endpoint as a FastAPI developer would.',
-  youWill: 'You will be able to explain what FastAPI does for you, read a route with its request and response models, say where a 401 and a 422 come from, and find the API’s documentation page.',
+  minutes: 8,
+  lede: 'Your agent is a Python function. alice is in a web app on her phone. Something has to carry her message from the app to the function and the answer back, and check who she is on the way. In CardVault, as in most Python agent teams, that something is FastAPI.',
   body: `
-<h2>What FastAPI is</h2>
-<p><strong>FastAPI</strong> is a Python library for building web APIs. You write ordinary Python functions and tell FastAPI which URL and HTTP method each one answers. FastAPI then does the repetitive web work: it reads the request, turns the JSON body into Python objects, checks it, calls your function, and turns what the function returns back into JSON.</p>
-<p>It leans on two things you have already met: <strong>type hints</strong> (<code>message: str</code>) and <strong>pydantic</strong>, a library that checks data against a class you describe. From those, FastAPI also writes the API’s documentation for you. Every CardVault service, the agent included, is a FastAPI app run by <strong>uvicorn</strong>, the web server that listens on the port and hands each request to FastAPI.</p>
-${figure({ svg: fastapiRequest(), caption: 'What happens to one request. Your function runs only after the checks pass.' })}
+<h2>A moment in the chat</h2>
+${chat([
+  ['you', 'Hi'],
+  ['note', 'The app sends POST /v1/chat to agent-service, with alice’s login token and {"message": "Hi"}'],
+  ['bot', 'Hello! I can help with your cards, your phone wallet and your wallet purchases.'],
+], { play: true, caption: 'The grey note is the part alice never sees: one web request carrying her message.' })}
+<p>When alice presses Send, her app makes one web request to the assistant’s ${w('api', 'API')}: the method <code>POST</code>, the address <code>/v1/chat</code>, her login ${w('token')}, and a small ${w('json', 'JSON')} body. The answer comes back as JSON too. Everything between those two moments is this page.</p>
 
-<h2>Describing the request and the response</h2>
-<p>Before the endpoint, <code>api.py</code> describes the JSON it accepts and the JSON it returns, as two pydantic classes:</p>
-${code({ title: 'app/services/agent/api.py (step 1)', src: `
+<h2>The idea in one picture</h2>
+<p><strong>FastAPI</strong> is a Python library for building web APIs. You write ordinary functions, and FastAPI does the repetitive web work around them. Press <b>Start</b> to follow one request.</p>
+${walk({
+  id: 'fastapi-request',
+  svg: fastapiRequest(),
+  steps: [
+    { title: 'Find the route', note: 'FastAPI matches the method and address, `POST /v1/chat`, to the function registered for them. That pairing is called a **route**.' },
+    { title: 'Who is calling?', note: 'A **dependency** runs first and checks the login token. No token, or a bad one, and FastAPI answers **401** without calling your code.' },
+    { title: 'Is the body valid?', note: 'FastAPI checks the JSON against a class that describes it. A missing or empty message gets **422**, again before your code runs.' },
+    { title: 'Your code, then JSON', note: 'Only when both checks pass does your function run. What it returns is turned back into JSON for the app.' },
+  ],
+})}
+<p>Two status codes are worth knowing by heart. <strong>401</strong> means “I don’t know who you are”. <strong>422</strong> means “I can’t accept what you sent”. Both are FastAPI protecting your function.</p>
+
+<h2>Try it small</h2>
+<p>This is a whole chat API in about twenty lines, and it really runs FastAPI in your browser. Three new pieces:</p>
+<ul>
+<li><code>class ChatRequest(BaseModel)</code> describes the JSON body. <code>BaseModel</code> comes from <strong>pydantic</strong>, the library FastAPI uses to check data. Putting <code>BaseModel</code> in the brackets means <code>ChatRequest</code> <em>inherits</em> pydantic’s checking. <code>Field(..., min_length=1)</code> says the message is required (the <code>...</code>) and must have at least one character.</li>
+<li><code>@app.post("/v1/chat")</code> is a <strong>decorator</strong>: a line starting with <code>@</code> that registers the function below as the handler for that route.</li>
+<li>Normally a web server would receive requests from the network. Here <code>httpx.ASGITransport</code> hands each request straight to the app, so no server is needed.</li>
+</ul>
+${runPy({
+  file: 'svc_fastapi.py',
+  output: `200 {'reply': 'You asked: Hi'}
+422 String should have at least 1 character`,
+  task: '<p>In the second request, replace <code>json={"message": ""}</code> with <code>json={}</code> and press <b>Run</b>. The status stays 422, but the message changes to <code>Field required</code>: the field is missing, not just empty.</p>',
+})}
+${predict('What do you think `json={"message": 42}` gives: 200, or 422?', '<p><b>422</b>, with <code>Input should be a valid string</code>. The class says <code>message: str</code>, and pydantic refuses a number. Your <code>chat</code> function never sees the bad request.</p>')}
+
+<h2>See it in CardVault</h2>
+<p>Here is the first version of the assistant’s real endpoint. Click a line to read about it.</p>
+${codeWalk({
+  title: 'app/services/agent/api.py (step 1)',
+  src: `
+router = APIRouter(prefix="/v1/chat", tags=["chat"])
+...
 class ChatRequest(BaseModel):
     conversation_id: uuid.UUID | None = Field(
         None, description="Continue this conversation. Leave it out to start a new one."
     )
     message: str = Field(..., min_length=1, max_length=2000, description="What the customer typed")
-
-
-class ChatReply(BaseModel):
-    conversation_id: uuid.UUID = Field(..., description="Send it back to continue the chat")
-    reply: str = Field(..., description="The assistant's answer")
-    trace_id: uuid.UUID = Field(..., description="Identifies this turn's trace")
-` })}
-${lines([
-  ['class ChatRequest(BaseModel):', '<p>A class that <strong>inherits</strong> from pydantic’s <code>BaseModel</code>: the brackets name the parent class, and <code>ChatRequest</code> gets all its checking powers. Each line inside is one JSON field.</p>'],
-  ['conversation_id: uuid.UUID | None', '<p>The field’s type: a UUID, or nothing. A value like <code>"not-a-uuid"</code> is rejected before your code sees it.</p>'],
-  ['= Field(None, description=...)', '<p><code>Field</code> adds rules and documentation to a field. The first argument is the default: <code>None</code> makes the field optional.</p>'],
-  ['Field(..., min_length=1, max_length=2000)', '<p><code>...</code> (Python’s <code>Ellipsis</code>) as the default means “required, no default”. The message must be 1 to 2,000 characters, so an empty message or an essay is refused, which also caps what one message can cost.</p>'],
-  ['class ChatReply(BaseModel):', '<p>The response shape. Three fields, all required, so the endpoint can never forget one.</p>'],
-])}
-
-<h2>The route</h2>
-${code({ title: 'app/services/agent/api.py (step 1)', src: `
-router = APIRouter(prefix="/v1/chat", tags=["chat"])
 ...
 @router.post(
     "",
     summary="Send a message to the support assistant",
+...
     response_model=ChatReply,
     responses=ERRORS,
 )
 async def chat(
     body: ChatRequest, request: Request, customer: Customer = Depends(require_customer)
 ) -> ChatReply:
-` })}
-${lines([
-  ['router = APIRouter(prefix="/v1/chat", tags=["chat"])', '<p>A <strong>router</strong> groups related routes. Every route on it starts with <code>/v1/chat</code>, and <code>tags</code> groups them on the documentation page.</p>'],
-  ['@router.post("", ...)', '<p>A decorator that registers the function below as the handler for <code>POST</code> on the prefix plus <code>""</code>, that is <code>POST /v1/chat</code>. A second route in the same file, <code>@router.post("/confirm")</code>, would answer <code>POST /v1/chat/confirm</code>.</p>'],
-  ['summary=..., response_model=ChatReply, responses=ERRORS', '<p>Facts for the documentation: a one-line summary, the success shape, and the error shapes (401, 404, 422).</p>'],
-  ['body: ChatRequest', '<p>A parameter typed with a pydantic class means “read the JSON body and check it against this class”. Inside the function, <code>body.message</code> is a checked string.</p>'],
-  ['request: Request', '<p>The raw request, for anything else: here the <code>Authorization</code> header, whose token the tools forward to the bank.</p>'],
-  ['customer: Customer = Depends(require_customer)', '<p>A <strong>dependency</strong>: before calling <code>chat</code>, FastAPI calls <code>require_customer(request)</code> and passes its result in. That function reads the bearer token, checks its signature and expiry, and returns the customer, or raises a 401.</p>'],
-])}
-${pyNote('<p><strong>Inheritance.</strong> <code>class ChatRequest(BaseModel)</code> creates a new class based on an existing one. The new class gets everything the parent has (here: parsing, checking and turning itself into JSON) and adds its own fields. You will see the same pattern when CardVault’s fake model inherits from LangChain’s chat model class.</p>')}
+`,
+  notes: [
+    ['router = APIRouter(', '<p>A <strong>router</strong> groups related routes. Every route on it starts with <code>/v1/chat</code>.</p>'],
+    ['conversation_id: uuid.UUID | None = Field(', '<p>The same idea as the toy, with one more field. A UUID is a long random id. <code>| None</code> with the default <code>None</code> makes it optional: leave it out to start a new chat.</p>'],
+    ['message: str = Field(', '<p>Required, 1 to 2,000 characters. The upper limit also caps what one message can cost, because every character becomes ' + w('model tokens', 'tokens') + ' on every model call.</p>'],
+    ['@router.post(', '<p>Registers <code>POST</code> on the prefix plus <code>""</code>, so <code>POST /v1/chat</code>.</p>'],
+    ['summary="Send a message', '<p>Text for the documentation page that FastAPI builds from this code at <code>/docs</code>.</p>'],
+    ['response_model=ChatReply,', '<p>The shape of a successful answer: a conversation id, the reply and a trace id. <code>ERRORS</code> lists the error shapes for the documentation.</p>'],
+    ['body: ChatRequest, request: Request, customer: Customer = Depends(require_customer)', '<p>Three inputs. <code>body</code> is the checked JSON. <code>request</code> is the raw request, kept for alice’s token, which the tools pass on to the bank. <code>Depends(require_customer)</code> is the dependency from the picture: it checks the token and hands over the customer, or answers 401.</p>'],
+  ],
+})}
+${mixUp('<p>“A 422 means my code crashed.” No: it is FastAPI refusing the request before your code starts. A crash inside your function is a <strong>500</strong>. When you see 422, look at the request you sent, not at the handler.</p>')}
+${keyIdea('<p>FastAPI checks <em>who</em> is calling (dependencies) and <em>what</em> they sent (pydantic classes) before your function runs. Your function only ever sees a known customer and valid input.</p>')}
+${testerEye('<p>Every rule in a request class is a negative test: missing, wrong type, too short, too long. Every dependency is an access test: no token, an expired token. None of these need the model, so they are exact and free.</p>')}
 
-<h2>Depends: checks that run before your code</h2>
-${code({ title: 'app/shared/security.py', src: `
-async def require_customer(request: Request) -> Customer:
-    """FastAPI dependency for customer endpoints."""
-    token = bearer_token(request)
-    if token is None:
-        raise AppError(401, "UNAUTHORIZED", "A customer bearer token is required", headers=BEARER)
-` })}
-<p>This lives in CardVault’s shared code, so every service checks customers the same way. <code>raise</code> stops the function with an error; CardVault’s <code>AppError</code> carries an HTTP status and an error code, and the shared error handler turns it into the JSON error body you see in the terminal below. Putting the check in a dependency means no endpoint can forget it: the agent’s chat function cannot even start without a verified customer.</p>
-${keyIdea('<p>FastAPI checks <em>who</em> is calling (dependencies) and <em>what</em> they sent (pydantic models) before your function runs. Your function only ever sees a known customer and valid input.</p>')}
-
-<h2>What the checks look like from outside</h2>
-<p>These are real calls to the agent on a local CardVault.</p>
-${terminal([
-  ['curl -i -X POST localhost:8006/v1/chat -H "content-type: application/json" -d \'{"message": "hi"}\'', 'HTTP/1.1 401 Unauthorized\nwww-authenticate: Bearer\n\n{"error_code":"UNAUTHORIZED","message":"A customer bearer token is required","correlation_id":"b5d406c9-…"}'],
-  ['curl -i -X POST localhost:8006/v1/chat -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" -d \'{"message": ""}\'', 'HTTP/1.1 422 Unprocessable Entity\n\n{"error_code":"VALIDATION_ERROR","message":"Request validation failed","correlation_id":"491b1aba-…","details":[{"loc":["body","message"],"msg":"String should have at least 1 character","type":"string_too_short"}]}'],
-  ['curl -i -X POST localhost:8006/v1/chat -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" -d \'{"conversation_id": "not-a-uuid", "message": "hi"}\'', 'HTTP/1.1 422 Unprocessable Entity\n\n{"error_code":"VALIDATION_ERROR","message":"Request validation failed","correlation_id":"07876841-…","details":[{"loc":["body","conversation_id"],"msg":"Input should be a valid UUID, invalid character: found `n` at 0","type":"uuid_parsing"}]}'],
-], 'Terminal (alice’s token in $TOKEN; headers and ids shortened with …)')}
-<ul>
-<li><strong>No token:</strong> <code>require_customer</code> raised the 401. The <code>www-authenticate: Bearer</code> header tells the client which kind of login is expected.</li>
-<li><strong>Empty message:</strong> pydantic refused it against <code>min_length=1</code>. <code>loc</code> says where the problem is (the body’s <code>message</code> field) and <code>msg</code> says what is wrong.</li>
-<li><strong>Bad id:</strong> refused against the <code>uuid.UUID</code> type.</li>
-</ul>
-<p>FastAPI’s own 422 body looks a little different; CardVault’s shared error handler reshapes it into the same <code>error_code</code>, <code>message</code>, <code>correlation_id</code> format every CardVault error uses, keeping pydantic’s details. The <code>correlation_id</code> ties the response to the service’s log lines for that request. In none of the three did the agent run or Claude get called, so they cost nothing.</p>
-
-<h2>The documentation you get for free</h2>
-<p>Because the routes and models are described in code, FastAPI publishes them as an <strong>OpenAPI</strong> document at <code>/openapi.json</code>, and an interactive page at <code>/docs</code> where you can try each endpoint. Here is how it describes <code>ChatRequest</code>, built from the class above:</p>
-${code({ title: 'GET /openapi.json → components.schemas.ChatRequest (real output)', lang: 'json', src: `
-{
-  "properties": {
-    "conversation_id": {
-      "anyOf": [
-        {"type": "string", "format": "uuid"},
-        {"type": "null"}
-      ],
-      "title": "Conversation Id",
-      "description": "Continue this conversation. Leave it out to start a new one."
-    },
-    "message": {
-      "type": "string",
-      "maxLength": 2000,
-      "minLength": 1,
-      "title": "Message",
-      "description": "What the customer typed"
-    }
+${checkYourself([
+  {
+    q: 'alice’s app sends `POST /v1/chat` with no token at all. What comes back?',
+    options: ['200 with an error in the reply', '401', '422', '500'],
+    answer: 1,
+    why: '<p>The dependency <code>require_customer</code> refuses it with 401 before the body is even looked at. 422 is for a bad body, 500 for a crash in the code, and 200 would mean the assistant answered.</p>',
   },
-  "type": "object",
-  "required": ["message"],
-  "title": "ChatRequest"
-}
-` })}
-<p>Every limit in the class (the UUID format, the 1 to 2,000 characters) appears in the document, so client teams and test tools read the same rules the server enforces.</p>
+  {
+    q: 'A message of 2,001 characters arrives with a valid token. What happens?',
+    options: ['The assistant answers the first 2,000 characters', 'Claude refuses it', 'FastAPI answers 422 and the agent never runs', 'The message is stored but not answered'],
+    answer: 2,
+    why: '<p><code>max_length=2000</code> refuses it during the check, so nothing is cut, stored or sent to Claude. That also means it costs nothing.</p>',
+  },
+])}
 
-<h2>How the service is put together</h2>
-<p>A file of routes is not yet a running service. <code>main.py</code> builds the app with CardVault’s shared <code>create_app</code>, which every service uses:</p>
-${code({ title: 'app/services/agent/main.py (step 1)', src: `
-app = create_app(
-    ServiceSpec(
-        name="agent",
-        title="CardVault agent-service",
-        routers=[api_router],
-        uses_db=True,
-        uses_kafka=False,
-    )
-)
-` })}
-<p><code>create_app</code> makes a <code>FastAPI</code> object, adds the routers, the shared error format, request logging and the <code>/health</code> and <code>/ready</code> endpoints, and, because <code>uses_db=True</code>, opens the database connection when the service starts. When the container starts, it first brings the database tables up to date, then starts uvicorn with this <code>app</code> on port 8006.</p>
-
-${testerEye('<p>FastAPI gives you a free test list. Each field rule in a request model is a negative test (missing, wrong type, too short, too long, unknown id format), each dependency is an authorization test (no token, expired token, another customer’s resource), and <code>/openapi.json</code> is a contract you can check responses against. None of it needs the model: these tests run against the API with the fake model and are exact.</p>')}
+${doIt({
+  task: '<p>With CardVault running on your laptop (see <a href="/learn/setup-local/">Run CardVault on your laptop</a>), send the agent an empty message without a token, then with alice’s token. Which status comes back each time, and why does the second one not get a 401?</p>',
+  hint: '<p>Use the curl command from the setup page, with <code>-i</code> to see the status line and <code>{"message": ""}</code> as the body.</p>',
+  answer: terminal([
+    ['curl -i -X POST localhost:8006/v1/chat -H "content-type: application/json" -d \'{"message": ""}\'', 'HTTP/1.1 401 Unauthorized\nwww-authenticate: Bearer\n\n{"error_code":"UNAUTHORIZED","message":"A customer bearer token is required","correlation_id":"b5d406c9-…"}'],
+    ['curl -i -X POST localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -H "content-type: application/json" -d \'{"message": ""}\'', 'HTTP/1.1 422 Unprocessable Entity\n\n{"error_code":"VALIDATION_ERROR","message":"Request validation failed","correlation_id":"491b1aba-…","details":[{"loc":["body","message"],"msg":"String should have at least 1 character","type":"string_too_short"}]}'],
+  ], 'Terminal (real output, ids shortened with …)') + '<p>Without a token, the dependency stops the request with 401. With alice’s token, the dependency passes and the body check fails, so it is 422. CardVault reshapes FastAPI’s error into its own format, with an <code>error_code</code> and the field that failed under <code>loc</code>.</p>',
+})}
 
 ${interview({
-  say: `<p>“The agent runs behind a FastAPI service. Request and response bodies are pydantic models, so FastAPI validates input and returns 422 before my code runs. Authentication is a dependency, <code>Depends(require_customer)</code>, so every customer endpoint gets a verified customer or a 401. FastAPI generates the OpenAPI document from the same code, and uvicorn serves the app. The agent loop is just one function call inside the handler.”</p>`,
+  say: `<p>“The agent runs behind a FastAPI service. The request body is a pydantic class, so FastAPI rejects bad input with 422 before my code runs. Authentication is a dependency, so every customer endpoint gets a verified customer or a 401. The agent loop is just one call inside the handler.”</p>`,
   qa: [
-    ['What is a FastAPI dependency and why use one for auth?', '<p>A function FastAPI runs before the handler, passing its result in as a parameter. For auth it means the check is declared once and reused, and a handler cannot run without it. It is also easy to replace in tests.</p>'],
-    ['Where does a 422 come from in FastAPI?', '<p>From request validation: the body, path or query parameters do not match the declared types or rules, for example a missing field, a wrong type or a string that is too long. FastAPI returns it automatically with details of each failing field; CardVault reshapes it into its common error format.</p>'],
-    ['Why put a length limit on the chat message?', '<p>Every character becomes input tokens on every model call of the conversation, so an unlimited message is a cost and abuse risk. A limit in the request model refuses it before any model call is made.</p>'],
+    ['What is a FastAPI dependency, and why use one for login checks?', '<p>A function FastAPI runs before the handler, passing its result in. The check is written once, reused everywhere, and a handler cannot run without it.</p>'],
+    ['Why limit the length of a chat message?', '<p>Every character becomes input tokens on every model call of the conversation. A limit in the request class refuses an oversized message before any money is spent.</p>'],
   ],
 })}
 `,
