@@ -122,7 +122,7 @@ export function codeWalk({ title, src, notes, lang = 'python' }) {
     ? `<span class="cw-line stop" data-k="${stopAt.get(i)}"><button type="button" class="cw-n" data-k="${stopAt.get(i)}" aria-label="Note ${stopAt.get(i) + 1}">${stopAt.get(i) + 1}</button>${h || ' '}</span>`
     : `<span class="cw-line">${h || ' '}</span>`)).join('\n');
   const list = notes.map(([, n], k) => `<li data-k="${k}">${n}</li>`).join('');
-  const file = title.match(/^((?:app|scripts|evals)\/\S+)/);
+  const file = title.match(/^((?:app|scripts|evals|\.github)\/\S+)/);
   const toy = title.match(/^toys\/(\S+)/);
   const ref = /\(step 1\)$/.test(title) ? 'agent-handwritten' : site.cardvaultCommit;
   const right = file ? `<a href="${esc(`${site.cardvaultRepo}/blob/${ref}/${file[1]}`)}">Full file</a>`

@@ -107,7 +107,7 @@ export const excerptProblems = [];
 // data/cardvault-step1/ and linked to the git tag agent-handwritten.
 const SUITE = new URL('../data/cardvault/', import.meta.url);
 const SUITE_STEP1 = new URL('../data/cardvault-step1/', import.meta.url);
-const CODE_PATH = /^((?:app|scripts|evals)\/\S+)/;
+const CODE_PATH = /^((?:app|scripts|evals|\.github)\/\S+)/;
 const STEP1 = /\(step 1\)$/;
 
 // Excerpts titled toys/<file> are checked against the runnable toy files in toys/.

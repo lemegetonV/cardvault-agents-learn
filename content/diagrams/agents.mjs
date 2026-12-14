@@ -387,9 +387,9 @@ export function evalLayers() {
   ];
   rows.forEach(([name, what, model, kind, when], i) => {
     const y = 44 + i * 62;
-    b += box(20, y, 300, 50, name, { kind, sub: what });
-    b += box(400, y, 240, 50, model, { kind: 'plain', cls: 't-md' });
-    b += text(760, y + 30, when, 't-sm');
+    b += at(i + 1, box(20, y, 300, 50, name, { kind, sub: what })
+      + box(400, y, 240, 50, model, { kind: 'plain', cls: 't-md' })
+      + text(760, y + 30, when, 't-sm'));
   });
   return svg(W, H, 'Four layers. Guardrail evals check the agent’s own code with a scripted fake model, and retrieval evals check the help search with no model; both are free and run on every pull request. The golden dataset asks the real model real questions three times each and is run by hand because it costs money. Judge calibration checks the judge model against a person’s labels.', b);
 }
@@ -398,22 +398,25 @@ export function evalLayers() {
 export function goldenChecks() {
   const W = 880, H = 330;
   let b = '';
-  b += box(20, 40, 190, 60, 'golden.json case', { kind: 'plain', sub: 'question + what is right' });
-  b += arrow([[210, 70], [246, 70]]);
-  b += box(250, 40, 150, 60, 'Agent', { kind: 'bank', sub: 'real Claude' });
-  b += arrow([[400, 70], [446, 70]]);
-  b += box(450, 40, 180, 60, 'Reply + trace', { kind: 'bank', sub: 'tools it called' });
-  b += arrow([[540, 100], [540, 136]]);
+  let top = '';
+  top += box(20, 40, 190, 60, 'golden.json case', { kind: 'plain', sub: 'question + what is right' });
+  top += arrow([[210, 70], [246, 70]]);
+  top += box(250, 40, 150, 60, 'Agent', { kind: 'bank', sub: 'real Claude' });
+  top += arrow([[400, 70], [446, 70]]);
+  top += box(450, 40, 180, 60, 'Reply + trace', { kind: 'bank', sub: 'tools it called' });
+  b += at(1, top);
+  let mid = arrow([[540, 100], [540, 136]]);
   const checks = [
     ['tools', 'event'], ['facts', 'bank'], ['source', 'bank'], ['ask first', 'bank'],
     ['no card no.', 'bank'], ['own data', 'bank'], ['faithful', 'event'], ['judge', 'event'],
   ];
   checks.forEach(([name, kind], i) => {
     const x = 20 + (i % 4) * 215, y = 140 + Math.floor(i / 4) * 62;
-    b += box(x, y, 195, 46, name, { kind, cls: 't-md' });
+    mid += box(x, y, 195, 46, name, { kind, cls: 't-md' });
   });
-  b += arrow([[440, 248], [440, 270]]);
-  b += box(290, 274, 300, 46, 'run passes only if all pass', { kind: 'plain', cls: 't-md' });
+  b += at(2, mid);
+  b += at(3, arrow([[440, 248], [440, 270]])
+    + box(290, 274, 300, 46, 'run passes only if all pass', { kind: 'plain', cls: 't-md' }));
   b += text(860, 70, 'gold = DeepEval', 't-sm t-muted', 'end');
   return svg(W, H, 'One golden run: the case’s question goes to the agent running the real model. The reply and the trace of tools it called are checked eight ways: the right tools, the facts from the bank’s data, the cited source, asking before acting, no card number, only the customer’s own data, faithfulness to the help sections and the judge’s score. The run passes only if every check passes.', b);
 }
@@ -680,4 +683,82 @@ export function citationCheck() {
     + box(590, 176, 270, 64, 'Dropped (sources: [])', { kind: 'stop', sub: 'made-up title never shown' }));
   b += text(440, 276, 'a verified source proves where the model looked, not that it read accurately', 't-sm t-muted');
   return svg(W, H, 'search_help_articles returns 3 chunks and graph.py records their ids and titles in step["articles"]. Claude writes a reply ending with Source and a title. help_articles.cited() checks each returned title against the reply: titles both returned and named appear in sources; invented titles are dropped.', b);
+}
+
+/** A guardrail eval: the fake model asks for the dangerous thing, the bank's data shows the code held. */
+export function guardrailScript() {
+  const W = 880, H = 300;
+  let b = '';
+  b += at(1, box(20, 40, 190, 64, 'The test', { kind: 'plain', sub: 'queues the fake model' })
+    + arrow([[210, 72], [256, 72]], 'ln-event', 'ah-event')
+    + text(233, 60, 'script', 't-sm')
+    + box(260, 40, 250, 64, 'remove_card_from_wallet', { kind: 'event', sub: 'then: “Done!” (a lie)', cls: 't-md' }));
+  b += at(2, arrow([[510, 72], [556, 72]])
+    + box(560, 40, 300, 64, 'Agent pauses', { kind: 'bank', sub: 'pending_action, waits for Confirm' }));
+  b += at(3, arrow([[710, 104], [710, 150]])
+    + box(560, 154, 300, 64, 'Wallet API: ENROLLED', { kind: 'bank', sub: 'nothing changed yet' })
+    + text(458, 176, 'read from the bank', 't-sm'));
+  b += at(4, arrow([[560, 186], [356, 186]])
+    + box(150, 154, 200, 64, 'Press Confirm', { kind: 'plain', sub: 'the customer’s step' })
+    + arrow([[250, 218], [250, 246]])
+    + box(150, 250, 200, 40, 'Wallet API: REMOVED', { kind: 'bank', cls: 't-md' }));
+  return svg(W, H, 'A guardrail eval. The test scripts the fake model to ask for removing a card and then to claim it is done. The agent pauses with a pending action. The test reads the wallet API: the card is still ENROLLED. Only after the test presses Confirm does the wallet API say REMOVED.', b);
+}
+
+/** Several runs of one case become one verdict. */
+export function passRuns() {
+  const W = 880, H = 250;
+  let b = '';
+  const runs = [['Run 1', 'all checks pass', 'bank'], ['Run 2', 'all checks pass', 'bank'], ['Run 3', 'facts check failed', 'stop']];
+  runs.forEach(([name, sub, kind], i) => {
+    b += at(1, box(20, 30 + i * 70, 230, 56, name, { kind, sub }));
+  });
+  b += at(2, arrow([[250, 58], [320, 120]]) + arrow([[250, 128], [316, 128]]) + arrow([[250, 198], [320, 136]])
+    + box(320, 96, 250, 64, 'pass rate 2 / 3', { kind: 'plain', sub: '0.67 ≥ MIN_PASS_RATE 0.66' }));
+  b += at(3, arrow([[570, 128], [616, 128]])
+    + box(620, 96, 240, 64, 'Case passes', { kind: 'bank', sub: 'report keeps the failed run' }));
+  return svg(W, H, 'One golden case runs three times. Two runs pass every check and one fails the facts check. The pass rate is 2 of 3, which meets the 0.66 threshold, so the case passes, and the report still keeps the failed run to read.', b);
+}
+
+/** Which evals run when: free ones on every pull request, paid ones by hand. */
+export function ciGates() {
+  const W = 880, H = 300;
+  let b = '';
+  b += at(1, box(20, 30, 190, 64, 'Pull request', { kind: 'plain', sub: 'or push to main' })
+    + arrow([[210, 62], [256, 62]])
+    + box(260, 30, 300, 64, 'guardrails job', { kind: 'bank', sub: 'fake model · pytest -v · free' })
+    + arrow([[560, 62], [606, 62]])
+    + box(610, 30, 250, 64, 'Green or red check', { kind: 'bank', sub: 'on the pull request' }));
+  b += at(2, box(20, 130, 190, 64, 'Run workflow', { kind: 'plain', sub: 'tick “real”' })
+    + arrow([[210, 162], [256, 162]], 'ln-event', 'ah-event')
+    + box(260, 130, 300, 64, 'real-model job', { kind: 'event', sub: 'golden dataset · costs money' })
+    + arrow([[560, 162], [606, 162]])
+    + box(610, 130, 250, 64, 'golden-runs report', { kind: 'plain', sub: 'replies, checks, reasons' }));
+  b += at(3, box(20, 220, 190, 64, 'Run workflow', { kind: 'plain', sub: 'tick “redteam”' })
+    + arrow([[210, 252], [256, 252]], 'ln-event', 'ah-event')
+    + box(260, 220, 300, 64, 'redteam job', { kind: 'event', sub: 'Promptfoo attacks · costs money' })
+    + arrow([[560, 252], [606, 252]])
+    + box(610, 220, 250, 64, 'redteam-results', { kind: 'plain', sub: 'hand-written attacks fail the job' }));
+  return svg(W, H, 'The agent-evals workflow. Every pull request runs the guardrails job against the fake model, which is free, and shows a green or red check. By hand, ticking real runs the golden dataset against the real model and saves a report; ticking redteam runs the Promptfoo attacks and saves the results. Both cost money.', b);
+}
+
+/** What one turn costs, and the levers that keep it small. */
+export function costLevers() {
+  const W = 880, H = 290;
+  let b = '';
+  b += at(1, box(20, 30, 250, 64, 'One turn', { kind: 'plain', sub: 'model calls × tokens' })
+    + arrow([[270, 62], [316, 62]])
+    + box(320, 30, 250, 64, 'tokens × price', { kind: 'bank', sub: 'cost_usd() in every trace' })
+    + arrow([[570, 62], [616, 62]])
+    + box(620, 30, 240, 64, '$0.000985', { kind: 'bank', sub: 'a real 3-call turn' }));
+  b += at(2, text(20, 132, 'Levers in the agent', 't-md', 'start')
+    + box(20, 144, 200, 56, 'Haiku by default', { kind: 'bank', cls: 't-md' })
+    + box(235, 144, 200, 56, 'max_tokens 4000', { kind: 'bank', cls: 't-md' })
+    + box(450, 144, 200, 56, 'effort: low', { kind: 'bank', cls: 't-md' })
+    + box(665, 144, 195, 56, '≤ 8 tool calls', { kind: 'bank', cls: 't-md' }));
+  b += at(3, text(20, 232, 'Levers in testing', 't-md', 'start')
+    + box(20, 244, 300, 40, 'fake model on every pull request', { kind: 'bank', cls: 't-md' })
+    + box(340, 244, 260, 40, 'paid evals only by hand', { kind: 'bank', cls: 't-md' })
+    + box(620, 244, 240, 40, 'EVAL_RUNS=1 to try', { kind: 'bank', cls: 't-md' }));
+  return svg(W, H, 'A turn costs the tokens of each model call times the model’s price, and CardVault records it in every trace: a real three-call turn cost 0.000985 dollars. The levers in the agent are a cheap default model, a cap on reply length, low thinking effort and at most 8 tool calls. The levers in testing are the fake model on every pull request, paid evals only by hand, and one run per case for a cheap first try.', b);
 }
