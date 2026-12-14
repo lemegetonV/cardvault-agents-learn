@@ -557,3 +557,22 @@ export function costMultiply() {
   b += text(430, 210, 'same 156 calls: Opus costs 40 times more than Haiku', 't-sm t-muted');
   return svg(W, H, 'One call of 2,000 input tokens and 150 output tokens costs $0.000275 on Haiku and $0.011 on Opus. Multiply by 4 calls in a turn, 3 runs per case for a pass rate, and 13 cases: 156 calls total, costing $0.0429 on Haiku or $1.716 on Opus.', b);
 }
+
+/** The toy LangGraph graph built up in four steps: state, nodes, routing, and the loop edge. */
+export function toyGraph() {
+  const W = 740, H = 290;
+  let b = '';
+  b += at(1, box(20, 228, 700, 46, 'State: question · tool_wanted · balance · answer', { kind: 'plain', cls: 't-mono' }));
+  b += at(2, box(20, 44, 96, 54, 'START', { kind: 'plain', cls: 't-md' })
+    + arrow([[116, 71], [172, 71]])
+    + box(176, 36, 184, 70, 'think', { kind: 'bank', sub: 'Think: check state' })
+    + box(520, 36, 184, 70, 'act', { kind: 'bank', sub: 'Act + Observe' }));
+  b += at(3, arrow([[360, 56], [516, 56]], 'ln-event', 'ah-event')
+    + text(438, 46, 'tool wanted', 't-sm')
+    + arrow([[268, 106], [268, 152]], 'ln-mock', 'ah-mock')
+    + text(280, 134, 'answered', 't-sm', 'start')
+    + box(176, 156, 184, 50, 'END', { kind: 'plain', cls: 't-md' }));
+  b += at(4, arrow([[520, 88], [364, 88]])
+    + text(442, 106, 'always back (the loop)', 't-sm'));
+  return svg(W, H, 'The toy LangGraph graph. At the bottom sits the shared State dictionary. Execution begins at START and enters think. Conditional routing after think sends the graph to act when a tool is wanted, or to END once it answers. A fixed edge from act back to think forms the loop.', b);
+}
