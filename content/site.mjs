@@ -174,10 +174,11 @@ const parts = [
       {
         title: 'Interview practice',
         blurb: 'Explaining the agent and its evaluation out loud.',
+        canNow: 'You can tell the story of the agent you built in two minutes, plan the evals for an agent you have never seen, and answer the common follow-up questions.',
         lessons: [
-          ['interview-agent-design', 'Tell me about an agent you built', false],
-          ['interview-eval-strategy', 'How would you evaluate this agent?', false],
-          ['interview-questions', 'Agent and eval interview questions', false],
+          ['interview-agent-design', 'Tell me about an agent you built', true],
+          ['interview-eval-strategy', 'How would you evaluate this agent?', true],
+          ['interview-questions', 'Agent and eval interview questions', true],
         ],
       },
     ],

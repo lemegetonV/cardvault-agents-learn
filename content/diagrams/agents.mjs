@@ -807,3 +807,64 @@ export function ragMeasureSplit() {
     + text(690, 268, 'claims supported by the retrieved sections', 't-sm t-muted'));
   return svg(W, H, 'A RAG turn splits into two separate measurements. First, help search returns the top 3 sections for a question, and retrieval metrics measure whether the right article appeared using hit@3, hit@1 and MRR with no model. Second, Claude answers from those sections, and DeepEval’s FaithfulnessMetric checks whether the reply’s claims are supported by them.', b);
 }
+
+/** A two-minute answer about the agent you built: five parts and a time for each. */
+export function answerMap() {
+  const W = 880, H = 340;
+  let b = '';
+  b += text(150, 26, 'Part', 't-sm t-muted');
+  b += text(560, 26, 'From CardVault', 't-sm t-muted');
+  b += text(845, 26, 'Time', 't-sm t-muted', 'end');
+  const rows = [
+    ['The problem', 'bank customers ask about cards and purchases', 'plain', '15 s'],
+    ['How it works', 'Claude in a LangGraph loop, 7 tools', 'bank', '30 s'],
+    ['Safety', 'own login, Confirm, masked card numbers', 'stop', '30 s'],
+    ['How you know it works', 'guardrails, 13 golden cases, red-team', 'event', '30 s'],
+    ['Result and next step', '39 of 39 runs; a spend cap next', 'bank', '15 s'],
+  ];
+  rows.forEach(([name, what, kind, time], i) => {
+    const y = 40 + i * 58;
+    b += at(i + 1, box(20, y, 260, 46, name, { kind, cls: 't-md' })
+      + text(310, y + 28, what, 't-sm', 'start')
+      + text(845, y + 28, time, 't-sm', 'end'));
+  });
+  b += text(440, 334, 'about two minutes in all; the interviewer picks what to dig into', 't-sm t-muted');
+  return svg(W, H, 'A two-minute answer in five parts. The problem, in 15 seconds: bank customers ask about their cards and purchases. How it works, in 30 seconds: Claude in a LangGraph loop with 7 tools. Safety, in 30 seconds: the customer’s own login, a Confirm button before any change, and masked card numbers. How you know it works, in 30 seconds: guardrail evals, 13 golden cases and a red-team. The result and next step, in 15 seconds: 39 of 39 runs passed, and a spend cap is next.', b);
+}
+
+/** An eval plan for any agent: layers from cheap and certain to paid and broad. */
+export function evalPlan() {
+  const W = 880, H = 420;
+  let b = '';
+  b += text(160, 26, 'Layer', 't-sm t-muted');
+  b += text(520, 26, 'Catches', 't-sm t-muted');
+  b += text(790, 26, 'When', 't-sm t-muted');
+  const rows = [
+    ['Guardrail tests', 'broken rules in your own code', 'bank', 'every PR'],
+    ['Retrieval questions', 'search that misses the right doc', 'bank', 'every PR'],
+    ['Golden dataset', 'wrong answers, wrong tools', 'event', 'by hand'],
+    ['Calibrated judge', 'unclear or invented replies', 'event', 'with golden'],
+    ['Red-team', 'attacks you did not expect', 'stop', 'by hand'],
+    ['Live traces', 'what real users actually ask', 'plain', 'in production'],
+  ];
+  rows.forEach(([name, what, kind, when], i) => {
+    const y = 40 + i * 58;
+    b += at(i + 1, box(20, y, 280, 46, name, { kind, cls: 't-md' })
+      + text(330, y + 28, what, 't-sm', 'start')
+      + text(790, y + 28, when, 't-sm'));
+  });
+  b += text(440, 404, 'top: free and certain · bottom: paid, broad and noisy', 't-sm t-muted');
+  return svg(W, H, 'Six eval layers, from free and certain at the top to paid and broad at the bottom. Guardrail tests catch broken rules in your own code and run on every pull request. Retrieval questions catch a search that misses the right document, also on every pull request. The golden dataset catches wrong answers and wrong tools and runs by hand. A calibrated judge catches unclear or invented replies, with the golden run. A red-team catches attacks you did not expect, by hand. Live traces show what real users actually ask, in production.', b);
+}
+
+/** The shape of a strong answer to any technical question. */
+export function answerShape() {
+  const W = 880, H = 190;
+  let b = '';
+  b += at(1, box(20, 50, 180, 70, 'The idea', { kind: 'plain', sub: 'one plain sentence' }));
+  b += at(2, arrow([[200, 85], [236, 85]]) + box(240, 50, 180, 70, 'Where you did it', { kind: 'bank', sub: 'a CardVault example' }));
+  b += at(3, arrow([[420, 85], [456, 85]]) + box(460, 50, 180, 70, 'A real number', { kind: 'bank', sub: 'from a real run' }));
+  b += at(4, arrow([[640, 85], [676, 85]]) + box(680, 50, 180, 70, 'The trade-off', { kind: 'event', sub: 'what it costs or misses' }));
+  b += text(440, 164, 'four sentences, about 30 seconds', 't-sm t-muted');
+  return svg(W, H, 'A strong answer has four parts: the idea in one plain sentence, where you did it in CardVault, a real number from a real run, and the trade-off, meaning what it costs or misses. Four sentences, about 30 seconds.', b);
+}
