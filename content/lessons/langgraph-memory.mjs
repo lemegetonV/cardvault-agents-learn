@@ -1,45 +1,27 @@
-import { figure, code, keyIdea, testerEye, interview, lines, pyNote } from '../../src/components.mjs';
+import { figure, code, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, codeWalk, w, predict, doIt } from '../../src/blocks.mjs';
 import { checkpointsLine } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 11,
-  lede: 'In step 1, api.py loaded the conversation from a messages table before each turn and saved the new messages after it. In step 2 that code is gone. LangGraph’s checkpointer saves the whole graph state to Postgres after every step, and that saved state is what lets a paused conversation wait for Confirm. This lesson shows how it is set up and what it actually writes.',
-  youWill: 'You will be able to explain what a checkpoint and a thread are, read the checkpointer setup, find a conversation’s checkpoints in Postgres, and say why the customer’s token never appears in them.',
+  minutes: 8,
+  lede: 'In the toy interrupt script, InMemorySaver kept paused chats in RAM. In production, a restart or a second server would wipe RAM clean. This page shows how CardVault saves every graph step to Postgres, how it checks whether a chat is paused, and how we prove login tokens never land on disk.',
   body: `
-<h2>Checkpoints and threads</h2>
-<p>A <strong>checkpoint</strong> is a snapshot of the graph’s whole state (the messages, the trace so far, any pending action) taken after a step. A <strong>thread</strong> is the series of checkpoints for one conversation, identified by a <code>thread_id</code>. CardVault uses the <code>conversation_id</code> as the thread id, so “load this conversation” simply means “load the latest checkpoint of this thread”.</p>
-${figure({ svg: checkpointsLine(), caption: 'One remove-card conversation. Every step leaves a checkpoint; the second request continues from the last one.' })}
+<h2>A moment in the chat</h2>
+<p>Watch what happens when <code>agent-service</code> restarts right in the middle of a confirmation. Press <b>Next message</b>.</p>
+${chat([
+  ['you', 'Please remove my debit card from the wallet.'],
+  ['bot', 'Please confirm: Remove your DEBIT card ending 2045 from the wallet.'],
+  ['note', 'agent-service restarts while alice reads the prompt. Server RAM is wiped, but the latest checkpoint sits safely in Postgres.'],
+  ['tool', 'remove_card_from_wallet', 'confirmed: true', 'Resumed from Postgres checkpoint → REMOVED'],
+  ['bot', 'Your DEBIT card ending 2045 has been removed from the wallet.'],
+], { play: true, caption: 'Because every node’s state is stored in Postgres, a restart between Request 1 and Request 2 loses nothing.' })}
 
-<h2>Setting up the checkpointer</h2>
-${code({ title: 'app/services/agent/checkpoints.py', src: `
-async def start(database_url: str) -> None:
-    global _pool, _graph
-    _pool = AsyncConnectionPool(
-        psycopg_url(database_url),
-        min_size=1,
-        max_size=5,
-        open=False,
-        # The settings AsyncPostgresSaver needs (see its documentation).
-        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
-    )
-    await _pool.open()
-    saver = AsyncPostgresSaver(_pool)
-    await saver.setup()  # creates or upgrades its tables; safe to run every start
-    _graph = build_graph(saver)
-` })}
-${lines([
-  ['async def start(database_url: str) -> None:', '<p>Runs once, when the service starts (<code>main.py</code> registers it as a startup hook). It builds the graph a single time; every request then uses that same graph.</p>'],
-  ['global _pool, _graph', '<p>The function assigns to two variables defined at the top of the file, not to new local ones. <code>global</code> says so. Module-level variables like these hold things that live as long as the service.</p>'],
-  ['AsyncConnectionPool(psycopg_url(database_url), min_size=1, max_size=5, …)', '<p>A <strong>connection pool</strong>: a few open database connections that requests borrow and give back, instead of connecting each time. The checkpointer uses <strong>psycopg</strong>, a different Postgres driver from the rest of CardVault (asyncpg), so it gets its own small pool. <code>psycopg_url</code> rewrites the database address into the form psycopg expects.</p>'],
-  ['kwargs={"autocommit": True, …}', '<p>Connection settings that LangGraph’s Postgres saver requires, copied from its documentation.</p>'],
-  ['saver = AsyncPostgresSaver(_pool)', '<p>The checkpointer itself, from the <code>langgraph-checkpoint-postgres</code> package.</p>'],
-  ['await saver.setup()', '<p>Creates its tables if they are missing (or upgrades them). These tables belong to LangGraph; CardVault’s own Alembic migrations do not touch them.</p>'],
-  ['_graph = build_graph(saver)', '<p>Compiles the graph with the checkpointer, as in the previous lesson. From now on every <code>ainvoke</code> saves a checkpoint after each step.</p>'],
-])}
-${pyNote('<p><strong><code>global</code>.</strong> Inside a function, assigning <code>x = 1</code> normally creates a new variable that disappears when the function ends. <code>global x</code> makes the assignment change the variable defined at the top of the file instead. Use it sparingly; here it holds the one pool and the one graph the whole service shares, and <code>get_graph()</code> hands the graph to the endpoints.</p>')}
+<h2>The idea in one picture</h2>
+<p>A ${w('checkpoint')} is a snapshot of the graph’s entire <code>State</code> saved after one step. A ${w('thread')} is the ordered chain of checkpoints for one conversation, keyed by <code>thread_id</code>. CardVault sets <code>thread_id</code> to the <code>conversation_id</code>, so continuing a chat means loading the latest checkpoint of that thread.</p>
+${figure({ svg: checkpointsLine(), caption: 'One remove-card conversation. Every step writes a checkpoint; Request 2 loads the last one and continues.' })}
 
-<h2>What it wrote, in Postgres</h2>
-<p>These are real queries against the agent database after the remove-card conversation from the last lesson (<code>c97cc39c-…</code>), on a local CardVault:</p>
+<h2>Try it small</h2>
+<p>Here is what LangGraph actually wrote to Postgres for one real remove-card conversation (two HTTP requests: propose, then Confirm) on a local CardVault:</p>
 ${code({ title: 'psql, agent database (real output)', lang: 'text', src: `
 agent=# SELECT checkpoint_id, metadata->>'step' AS step, metadata->>'source' AS source
         FROM checkpoints WHERE thread_id = 'c97cc39c-f94c-42a9-aee4-cd64b0eeadc7'
@@ -57,52 +39,63 @@ agent=# SELECT checkpoint_id, metadata->>'step' AS step, metadata->>'source' AS 
  1f1ecc44-f749-6c9b-8006-401390d69064 | 6    | loop
 (8 rows)
 ` })}
-<p>Eight checkpoints for one conversation of two requests: one when the customer’s message came in (<code>source = input</code>), then one per step of the graph (<code>loop</code>), numbered in order. The ids sort in time order, so “the latest checkpoint” is simply the largest id.</p>
-${code({ title: 'psql, agent database (real output)', lang: 'text', src: `
-agent=# SELECT DISTINCT channel FROM checkpoint_writes
-        WHERE thread_id = 'c97cc39c-f94c-42a9-aee4-cd64b0eeadc7' ORDER BY 1;
+<p>Eight rows: one for the incoming message (<code>input</code>), then one per graph step (<code>loop</code>). Their ids sort in time order, so the latest checkpoint is the largest id. <code>checkpoint_writes</code> stores each step’s updates by channel: the four <code>State</code> fields, the <code>branch:to:…</code> routing choices, <code>__interrupt__</code> and <code>__resume__</code>.</p>
+${predict('Suppose `agent-service` runs two copies behind a load balancer. Copy A handles Request 1 and pauses at Confirm. Copy B receives Request 2 (`POST /v1/chat/confirm`). How does Copy B know what to resume?', '<p>Copy B calls LangGraph with the same <code>thread_id</code> (the <code>conversation_id</code>). <code>AsyncPostgresSaver</code> loads the latest checkpoint from Postgres, so any server copy sees the exact paused state.</p>')}
 
-       channel
-----------------------
- __interrupt__
- __resume__
- branch:to:call_model
- branch:to:confirm
- branch:to:run_tools
- messages
- pending
- steps
- tool_calls
-(9 rows)
-` })}
-<p><code>checkpoint_writes</code> records what each step wrote, by <strong>channel</strong>. Four channels are the fields of <code>State</code> (<code>messages</code>, <code>pending</code>, <code>steps</code>, <code>tool_calls</code>). The <code>branch:to:…</code> ones are the routing decisions. <code>__interrupt__</code> is the pause, holding the summary that became <code>pending_action</code>, and <code>__resume__</code> is the customer’s answer. The values themselves are stored in a compact binary form, so you read them through LangGraph rather than with SQL.</p>
+<h2>See it in CardVault</h2>
+<p>When the service boots, <code>checkpoints.py</code> opens a small database connection pool, prepares LangGraph’s tables, and compiles the graph once for every request to share. Click through the numbered stops.</p>
+${codeWalk({
+  title: 'app/services/agent/checkpoints.py',
+  src: `
+async def start(database_url: str) -> None:
+    global _pool, _graph
+    _pool = AsyncConnectionPool(
+        psycopg_url(database_url),
+        min_size=1,
+        max_size=5,
+        open=False,
+        # The settings AsyncPostgresSaver needs (see its documentation).
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+    )
+    await _pool.open()
+    saver = AsyncPostgresSaver(_pool)
+    await saver.setup()  # creates or upgrades its tables; safe to run every start
+    _graph = build_graph(saver)
+`,
+  notes: [
+    ['global _pool, _graph', '<p><code>global</code> (new Python keyword here) tells Python to update the two module-level variables at the top of the file instead of creating temporary local ones, so the one pool and one compiled graph live as long as the service.</p>'],
+    ['AsyncConnectionPool(', '<p>A connection pool keeps 1 to 5 open Postgres connections ready to borrow. LangGraph’s checkpointer uses the <code>psycopg</code> driver rather than <code>asyncpg</code>, so <code>psycopg_url</code> strips <code>+asyncpg</code> from the URL.</p>'],
+    ['kwargs={"autocommit": True,', '<p>Required connection settings from <code>langgraph-checkpoint-postgres</code> so each checkpoint writes cleanly without holding transactions open.</p>'],
+    ['await saver.setup()', '<p>Creates or upgrades LangGraph’s own tables (<code>checkpoints</code>, <code>checkpoint_blobs</code>, <code>checkpoint_writes</code>, <code>checkpoint_migrations</code>). Safe to run on every boot; CardVault’s Alembic migrations do not touch them.</p>'],
+    ['_graph = build_graph(saver)', '<p>Compiles the graph from <a href="/learn/langgraph-toy/">A toy graph first</a> with Postgres saving turned on.</p>'],
+  ],
+})}
+<p>Both <code>POST /v1/chat</code> and <code>POST /v1/chat/confirm</code> check whether a conversation is currently paused using one tiny helper in <code>graph.py</code>:</p>
+${codeWalk({
+  title: 'app/services/agent/graph.py',
+  src: `
+def config_for(conversation_id: uuid.UUID) -> dict:
+    return {"configurable": {"thread_id": str(conversation_id)}}
 
-<h2>Reading the saved state from code</h2>
-${code({ title: 'app/services/agent/graph.py', src: `
+
 async def pending_action(graph: Any, conversation_id: uuid.UUID) -> dict | None:
     """The action this conversation is waiting to have confirmed, if any."""
     snapshot = await graph.aget_state(config_for(conversation_id))
     if not snapshot.next:  # the graph is not paused
         return None
     return snapshot.values.get("pending")
-` })}
-${lines([
-  ['await graph.aget_state(config_for(conversation_id))', '<p>Loads the latest checkpoint of this thread. <code>snapshot.values</code> is the state as a dictionary.</p>'],
-  ['if not snapshot.next:', '<p><code>next</code> lists the nodes waiting to run. A finished graph has none; a graph paused at <code>confirm</code> has one. So this one line answers “is this conversation waiting for Confirm?”</p>'],
-  ['return snapshot.values.get("pending")', '<p>The action and its summary, as saved before the pause.</p>'],
-])}
-<p>Both endpoints use this: <code>POST /v1/chat</code> refuses a new message with 409 <code>ACTION_PENDING</code> when it returns something, and <code>POST /v1/chat/confirm</code> refuses with 409 <code>NO_PENDING_ACTION</code> when it returns <code>None</code>. The database is the single source of truth, so it does not matter which copy of the service handles which request.</p>
+`,
+  notes: [
+    ['def config_for(', '<p>Maps CardVault’s <code>conversation_id</code> to LangGraph’s <code>thread_id</code> string.</p>'],
+    ['await graph.aget_state(', '<p>Loads the latest checkpoint for this thread from Postgres. <code>snapshot.values</code> holds the saved <code>State</code> dictionary.</p>'],
+    ['if not snapshot.next:', '<p><code>snapshot.next</code> lists nodes waiting to run. Empty means finished; non-empty (paused at <code>confirm</code>) means an action is waiting for alice.</p>'],
+  ],
+})}
 
-<h2>What is never saved: the token</h2>
-<p>The previous lesson kept the customer’s access token in the runtime context, not the state, precisely so it would not be checkpointed. That is easy to claim and easy to check. CardVault’s login tokens all start with the same characters, <code>eyJhbGci</code> (the encoded start of <code>{"alg":</code>), so a search through every stored value shows whether any slipped in:</p>
+<h2>What is never saved, and what stays</h2>
+<p>In <a href="/learn/langgraph-graph/">The agent as a graph</a>, we kept alice’s login ${w('token')} in <code>Context</code> so it would never be checkpointed. CardVault tokens all start with <code>eyJhbGci</code>, so one query checks every stored value in Postgres:</p>
 ${code({ title: 'psql, agent database (real output)', lang: 'text', src: `
 agent=# SELECT count(*) FROM checkpoint_blobs
-        WHERE position('eyJhbGci' in encode(blob, 'escape')) > 0;
- count
--------
-     0
-
-agent=# SELECT count(*) FROM checkpoint_writes
         WHERE position('eyJhbGci' in encode(blob, 'escape')) > 0;
  count
 -------
@@ -114,29 +107,47 @@ agent=# SELECT count(*) AS blobs, (SELECT count(*) FROM checkpoint_writes) AS wr
 -------+--------
    114 |    208
 ` })}
-<p>Zero matches across 114 stored values and 208 writes. When the customer confirms, the action runs with the token from the <em>second</em> request’s context, which is why a token is never needed from storage.</p>
+<p>Zero matches across 114 blobs and 208 writes (and zero in <code>checkpoint_writes</code> too). Because checkpoints now store every chat’s messages, migration <code>0002</code> dropped the old <code>messages</code> table from <a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>. The <code>conversations</code> table (who owns a chat) and <code>turns</code> table (per-request cost and ${w('trace')}) stay, because checkpoints store binary resume state rather than easy-to-query audit records.</p>
+${keyIdea('<p><code>AsyncPostgresSaver</code> turns Postgres into the agent’s durable memory, keyed by <code>thread_id</code>. Paused confirmations survive restarts and multiple servers, while login tokens stay in per-request <code>Context</code> and never touch the database.</p>')}
+${testerEye('<p>Test saved state like any database feature: restart <code>agent-service</code> between Request 1 and Request 2 and confirm the action still works, verify two threads never leak across each other, and run the <code>eyJhbGci</code> search in tests to prove no secret ever reaches the checkpoint tables.</p>')}
 
-<h2>Goodbye, messages table</h2>
-<p>With the conversation in checkpoints, step 1’s <code>messages</code> table had no job left. It was removed the way schema changes are always made, with a migration:</p>
-${code({ title: 'app/services/agent/migrations/versions/0002_drop_messages.py', src: `
-revision = "0002"
-down_revision = "0001"
-...
-def upgrade() -> None:
-    op.drop_index("ix_messages_conversation_id", table_name="messages")
-    op.drop_table("messages")
-` })}
-<p>The <code>conversations</code> table (who owns a chat) and <code>turns</code> (the trace per request) stay, because checkpoints answer “where is the graph?”, not “who may see this?” or “what did each request cost?”.</p>
-${keyIdea('<p>The checkpointer is the agent’s memory: the full state after every step, keyed by conversation, in Postgres. It is what makes pausing safe, because the paused state lives in the database rather than in the memory of one server. Anything secret stays out of the state and travels in the per-request context.</p>')}
+${checkYourself([
+  {
+    q: 'Why does CardVault use `AsyncPostgresSaver` in production instead of `InMemorySaver`?',
+    options: [
+      '`InMemorySaver` does not support `interrupt()`',
+      'In-memory checkpoints disappear on a service restart and are invisible to other copies of the service',
+      '`AsyncPostgresSaver` runs Claude calls faster',
+      '`InMemorySaver` stores customer login tokens on disk',
+    ],
+    answer: 1,
+    why: '<p>Saving checkpoints to Postgres keeps paused conversations alive across restarts and shared across every server copy. <code>InMemorySaver</code> supports <code>interrupt()</code> (as in the toy), Postgres does not speed up Claude, and <code>InMemorySaver</code> writes nothing to disk.</p>',
+  },
+  {
+    q: 'If LangGraph checkpoints already store every conversation, why did CardVault keep the `conversations` and `turns` tables?',
+    options: [
+      'LangGraph crashes unless a table named `turns` exists',
+      'Checkpoints only keep the last 2 messages',
+      '`conversations` checks who owns a chat and `turns` stores readable traces, tokens and costs, whereas checkpoints store binary resume state',
+      'Migration `0002` failed to drop them',
+    ],
+    answer: 2,
+    why: '<p>Checkpoints store binary resume state rather than queryable ownership or cost tables. LangGraph needs only its own checkpoint tables, checkpoints keep the full chat, and migration <code>0002</code> dropped only <code>messages</code>.</p>',
+  },
+])}
 
-${testerEye('<p>Treat stored agent state like any stored data. Check that a pause survives a service restart (stop the agent between the two requests and confirm afterwards), that two conversations never see each other’s state, and, as above, that no secret reaches the tables. A query like the token search is cheap to add to a test suite.</p>')}
+${doIt({
+  task: '<p>Write the two <code>psql</code> queries you would run after an automated Confirm test to verify: (1) how many checkpoints were saved for conversation <code>c97cc39c-f94c-42a9-aee4-cd64b0eeadc7</code>, and (2) that zero rows in <code>checkpoint_writes</code> contain a token prefix (<code>eyJhbGci</code>).</p>',
+  hint: '<p>Filter <code>checkpoints</code> by <code>thread_id</code>, and use the same <code>position(\'eyJhbGci\' in encode(blob, \'escape\')) &gt; 0</code> check against <code>checkpoint_writes</code>.</p>',
+  answer: '<pre><code>SELECT count(*) FROM checkpoints\nWHERE thread_id = \'c97cc39c-f94c-42a9-aee4-cd64b0eeadc7\';\n\nSELECT count(*) FROM checkpoint_writes\nWHERE position(\'eyJhbGci\' in encode(blob, \'escape\')) &gt; 0;</code></pre><p>The first should be greater than 0 (8 for a full propose-and-confirm turn); the second must always be 0.</p>',
+})}
 
 ${interview({
-  say: `<p>“We use LangGraph’s AsyncPostgresSaver as the checkpointer. After every node it saves the full graph state under a thread id, which is our conversation id. A paused conversation is just a thread whose latest checkpoint has a next node, so any instance of the service can resume it. The customer token is passed in the runtime context, never the state, and we verified no token is in the checkpoint tables. Our own tables keep conversation ownership and per-request traces.”</p>`,
+  say: '<p>“We use LangGraph’s AsyncPostgresSaver as our checkpointer, keyed by conversation_id as the thread_id. After every node it saves the full graph state to Postgres, so paused confirmations survive restarts and work across multiple service instances. We check snapshot.next to see if a chat is paused, keep login tokens in per-request Context so zero tokens reach Postgres, and keep our own conversations and turns tables for ownership and cost traces.”</p>',
   qa: [
-    ['Why not keep the paused agent in memory until the customer confirms?', '<p>The customer may confirm minutes later, the service may restart, or a different instance may get the second request. In-memory state would be lost or on the wrong server. A database checkpoint survives all three.</p>'],
-    ['What is a thread_id in LangGraph?', '<p>The key that groups checkpoints into one conversation. Every call with the same thread id continues from that thread’s latest checkpoint; a new thread id starts fresh.</p>'],
-    ['Do checkpoints replace your own audit tables?', '<p>No. Checkpoints are LangGraph’s internal format for resuming, stored in a binary form. Ownership checks and the per-request trace with tokens and cost stay in our own tables, where they are easy to query and report on.</p>'],
+    ['Why not keep a paused agent in server memory while waiting for Confirm?', '<p>The customer might confirm minutes later, the container might restart, or a load balancer might send the Confirm request to another replica. Postgres checkpoints survive all three.</p>'],
+    ['What is a thread_id in LangGraph?', '<p>The key that links a chain of checkpoints into one conversation. Invoking the graph with an existing <code>thread_id</code> resumes or continues from its latest checkpoint; a new <code>thread_id</code> starts a fresh conversation.</p>'],
+    ['Do checkpoints replace your own database tables?', '<p>No. Checkpoints are LangGraph’s binary resume snapshots. Ownership checks (<code>conversations</code>) and queryable traces with tokens and dollar costs (<code>turns</code>) stay in our own tables.</p>'],
   ],
 })}
 `,

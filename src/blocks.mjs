@@ -59,9 +59,18 @@ const TOYS = new URL('../toys/', import.meta.url);
  * A toy from toys/ that the reader can run, change and run again, in the page (Pyodide).
  * output: the real output of `python toys/<file>`, shown when the page cannot run Python.
  */
-export function runPy({ file, output, task = '' }) {
+export function runPy({ file, output, task = '', local = '' }) {
+  // local: the toy needs a library that cannot run in the browser; say how to run it on a laptop instead.
   let src;
   try { src = readFileSync(new URL(file, TOYS), 'utf8').replace(/\s+$/, ''); } catch { excerptProblems.push(`runPy: toys/${file} does not exist`); src = ''; }
+  if (local) {
+    return `<div class="runpy local wide-ok" data-file="${esc(file)}">`
+      + `<div class="code-head"><span>toys/${esc(file)}</span><span><a href="/toys/${esc(file)}" download>Download</a></span></div>`
+      + `<pre class="rp-view"><code>${highlight(src, 'python')}</code></pre>`
+      + `<div class="rp-bar"><span class="rp-status">${md(local)}</span></div>`
+      + `<div class="rp-out"><span class="rp-out-label">Output (a real run)</span><pre>${esc(output)}</pre></div>`
+      + `</div>` + (task ? callout('task', 'Change one line', task) : '');
+  }
   return `<div class="runpy wide-ok" data-file="${esc(file)}">`
     + `<div class="code-head"><span>toys/${esc(file)}</span><span><a href="/toys/${esc(file)}" download>Download</a></span></div>`
     + `<pre class="rp-view"><code>${highlight(src, 'python')}</code></pre>`

@@ -1,50 +1,50 @@
-import { figure, code, keyIdea, testerEye, interview, table, lines, pyNote } from '../../src/components.mjs';
+import { figure, table, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, codeWalk, w, predict, doIt } from '../../src/blocks.mjs';
 import { pauseAcrossRequests } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'The hand-written loop answers questions well. Then the bank asks for something new: the assistant should be able to remove a card from the wallet, but only after the customer presses Confirm. That one requirement breaks the simple loop, and it is the reason most agent teams use a framework. This lesson shows the problem, the framework CardVault chose, and what changed in the code.',
-  youWill: 'You will be able to explain why a human approval step needs saved state, what LangGraph and LangChain each provide, and how the model code changed from step 1 to step 2.',
+  minutes: 8,
+  lede: 'Your hand-written loop answers questions cleanly. Then the bank asks for a new ability: let alice remove a card from her wallet, but only after she presses Confirm. That one rule breaks a single-request loop and explains why agent teams reach for LangGraph.',
   body: `
-<h2>The new requirement</h2>
-<p>Reading a customer’s data is harmless. Changing it is not: removing a card from the wallet, opting out, reporting a card lost. A model can misunderstand (“remove” the card from what?), and a prompt injection could try to trigger an action the customer never wanted. So the bank’s rule is simple: <strong>the assistant may propose an action, but nothing changes until the customer confirms it.</strong></p>
-<p>That sounds like one <code>if</code>. It is not, because of where the customer is. They are in a browser. The assistant’s proposal has to go back to them as an HTTP response, and their Confirm comes back as a <strong>new</strong> HTTP request, seconds or hours later, maybe to a different copy of the service.</p>
-${figure({ svg: pauseAcrossRequests(), caption: 'One action, two requests. Between them, the agent must be stopped and its state stored somewhere.' })}
-<p>The step 1 loop runs from start to finish inside one request. To pause in the middle, the service would have to save exactly where the loop stopped (the conversation, the proposed action, the tool request it answers, how many tool calls were used) and later rebuild the loop at that point. Writing that by hand for every kind of pause is where home-made agents get complicated and fragile.</p>
+<h2>A moment in the chat</h2>
+<p>Watch how one action splits across two separate requests from alice’s browser. Press <b>Next message</b> to play it through.</p>
+${chat([
+  ['you', 'Please remove my debit card from the wallet.'],
+  ['tool', 'list_cards', '{}', 'DEBIT ending 2045 (card_id ca4d…0002)'],
+  ['tool', 'remove_card_from_wallet', '{"card_id": "ca4d…0002"}', 'Paused: nothing changed yet, waiting for alice'],
+  ['bot', 'Please confirm: Remove your DEBIT card ending 2045 from the wallet.'],
+  ['note', 'Two minutes pass. alice presses Confirm, which sends a brand-new HTTP request.'],
+  ['bot', 'Your DEBIT card ending 2045 has been removed from the wallet.'],
+], { play: true, caption: 'Reading cards happens straight away. Removing a card stops and waits for a second request from alice.' })}
+<p>Reading alice’s data is harmless, so the assistant can do it at once. Changing her account is different. A model can misread a request, or an injection can push it towards an unwanted action. The bank’s rule is strict: <strong>nothing changes until alice confirms it.</strong></p>
 
-<h2>What LangGraph provides</h2>
-<p><strong>LangGraph</strong> is an open-source library for building agents as <strong>graphs</strong>: each step is a Python function (a <em>node</em>), and small routing functions choose which node runs next. It is the most widely used agent framework in Python teams, and it gives three things the step 1 loop lacked:</p>
-${table(['Feature', 'What it means for CardVault'], [
-  ['**Checkpointing**', 'After every node, the whole state is saved to Postgres, keyed by the conversation. No loading and saving messages by hand.'],
-  ['**Interrupts**', '`interrupt()` stops the graph mid-step and saves it; a later request resumes it at that exact point. That is the Confirm button.'],
-  ['**An explicit graph**', 'The flow is declared as nodes and edges, so it can be drawn, reviewed and tested route by route.'],
+<h2>The idea in one picture</h2>
+<p>In <a href="/learn/agent-loop/">The real loop, stop by stop</a>, the whole ${w('loop')} ran inside one HTTP request. A Confirm button splits one ${w('turn')} across two requests, minutes apart, maybe hitting two different servers.</p>
+${figure({ svg: pauseAcrossRequests(), caption: 'One action, two HTTP requests. Between them the agent must stop and store its state in Postgres.' })}
+<p><strong>LangGraph</strong> is an open-source Python framework that runs an ${w('agent')} as a graph of functions (called <em>nodes</em>) linked by arrows (called <em>edges</em>). It keeps the same Think, Act, Observe cycle, and adds three things a hand-written loop lacks:</p>
+${table(['Feature', 'What it gives CardVault'], [
+  ['**Checkpointing**', 'After every node, the whole state is saved to Postgres under the conversation id. No manual message loading.'],
+  ['**Interrupts**', '`interrupt()` pauses a node mid-run and saves it; a later request resumes it at that exact line.'],
+  ['**Explicit graph**', 'Nodes and routes are declared in code, so you can draw, review and test every path.'],
 ])}
-<p>It does <em>not</em> change what an agent is. Underneath, the graph runs the same loop you know: call the model, run the tools it asks for, call it again. The next lesson shows that the nodes are the loop’s steps, cut apart.</p>
+<p>LangGraph builds on <strong>LangChain</strong>, which supplies shared building blocks. Two matter here: typed message classes (<code>HumanMessage</code>, <code>AIMessage</code>, <code>ToolMessage</code>, <code>SystemMessage</code>) and <code>ChatAnthropic</code>. <code>ChatAnthropic</code> wraps the Messages API from <a href="/learn/llm-one-call/">One call to Claude</a> behind a common <code>BaseChatModel</code> interface.</p>
 
-<h2>LangChain: one way to talk to every model</h2>
-<p>LangGraph sits on <strong>LangChain</strong>, a library of shared building blocks. Two of them matter here:</p>
+<h2>Try it small</h2>
+<p>Before reaching for a framework, picture trying to pause the hand-written <code>while True</code> loop yourself. Between Request 1 and Request 2, your code would have to save five things by hand and rebuild the loop around them later:</p>
 <ul>
-<li><strong>Message types.</strong> Instead of dictionaries with a <code>role</code>, the conversation is a list of objects: <code>HumanMessage</code> (the customer), <code>AIMessage</code> (the model, possibly with <code>tool_calls</code>), <code>ToolMessage</code> (a tool result, tagged with the call it answers) and <code>SystemMessage</code>.</li>
-<li><strong>Chat models.</strong> <code>ChatAnthropic</code>, from the <code>langchain-anthropic</code> package, wraps the Claude API you met in “One call to Claude” behind LangChain’s standard chat-model interface. Other providers have their own classes with the same methods, so the graph does not care which model it calls.</li>
+<li>the conversation messages so far,</li>
+<li>which action tool Claude asked for, and its <code>tool_call_id</code>,</li>
+<li>the exact summary shown to alice,</li>
+<li>how many tool calls this turn has already spent,</li>
+<li>and which line inside the loop to jump back to when Confirm arrives.</li>
 </ul>
+${predict('alice asks to remove a card, shuts her laptop for ten minutes, and then taps Confirm on her phone. Why can the server not just keep the Python loop waiting in memory?', '<p>An HTTP request times out after seconds, not ten minutes. Even without a timeout, the service might restart or another server copy might receive the Confirm request. Saved state in Postgres survives all three.</p>')}
 
-<h2>The model code, before and after</h2>
-<p>In step 1, <code>llm.py</code> had its own <code>ClaudeModel</code> class around the Anthropic SDK. Now <code>get_model</code> returns LangChain chat models:</p>
-${code({ title: 'app/services/agent/llm.py', src: `
-def get_model(customer_id: uuid.UUID) -> BaseChatModel:
-    name = model_name()
-    if name == "fake":
-        return FakeModel(customer_id=customer_id)
-    # Support chat needs quick, short answers: low effort means less thinking.
-    return ChatAnthropic(model=name, max_tokens=4000, effort="low")  # reads ANTHROPIC_API_KEY
-` })}
-${lines([
-  ['-> BaseChatModel', '<p>The return type is LangChain’s base class for every chat model. Both possible answers, the fake and Claude, are chat models.</p>'],
-  ['FakeModel(customer_id=customer_id)', '<p>The fake now has to be called with a keyword argument, because it is a pydantic-style LangChain class (see below).</p>'],
-  ['ChatAnthropic(model=name, max_tokens=4000, effort="low")', '<p>The same settings as step 1: the model name, the answer length ceiling and low effort. <code>ChatAnthropic</code> sends them to the same Messages API.</p>'],
-])}
-<p>The fake model changed shape too. To be swappable with <code>ChatAnthropic</code> it must <strong>be</strong> a LangChain chat model, so it inherits from <code>BaseChatModel</code> and fills in the one method LangChain asks for:</p>
-${code({ title: 'app/services/agent/llm.py', src: `
+<h2>See it in CardVault</h2>
+<p>To plug into LangGraph, CardVault swapped its custom <code>ClaudeModel</code> for LangChain’s <code>ChatAnthropic</code> and made <code>FakeModel</code> inherit from <code>BaseChatModel</code> too. Click the numbered lines to read how both fit behind <code>get_model</code>.</p>
+${codeWalk({
+  title: 'app/services/agent/llm.py',
+  src: `
 class FakeModel(BaseChatModel):
     customer_id: uuid.UUID
     # One queue per customer, shared by every FakeModel (ClassVar: not a per-object field).
@@ -66,38 +66,63 @@ class FakeModel(BaseChatModel):
             }
             message = AIMessage(content="", tool_calls=[call])
             message.response_metadata["stop_reason"] = "tool_use"
-` })}
-${lines([
-  ['class FakeModel(BaseChatModel):', '<p>Inherits everything a LangChain chat model has (<code>invoke</code>, <code>ainvoke</code>, callbacks). The fake only supplies the answers.</p>'],
-  ['customer_id: uuid.UUID', '<p>A field, declared like a pydantic model field. That is why it is created with <code>FakeModel(customer_id=…)</code>.</p>'],
-  ['queues: ClassVar[...] = defaultdict(deque)', '<p><code>ClassVar</code> tells pydantic “this belongs to the class, not to each object”, so all fakes share one dictionary of queues. A <code>defaultdict(deque)</code> creates an empty queue the first time a customer id is looked up.</p>'],
-  ['def bind_tools(self, tools, **kwargs) -> FakeModel: return self', '<p>The graph calls <code>bind_tools</code> to attach the tool definitions. Claude needs them; the fake does not, so it returns itself unchanged.</p>'],
-  ['def _generate(self, messages, stop=None, run_manager=None, **kwargs)', '<p>The method LangChain calls to get an answer. The leading underscore marks it as internal: callers use <code>ainvoke</code>, which calls this. <code>**kwargs</code> collects any other keyword arguments into a dictionary, so the fake accepts whatever LangChain passes.</p>'],
-  ['AIMessage(content="", tool_calls=[call])', '<p>A model message asking for one tool, in LangChain’s standard shape: <code>name</code>, <code>args</code> and <code>id</code>. Claude’s <code>tool_use</code> blocks arrive in exactly this shape after <code>ChatAnthropic</code> converts them.</p>'],
-  ['message.response_metadata["stop_reason"] = "tool_use"', '<p>Copies the stop reason where <code>ChatAnthropic</code> puts Claude’s, so the graph reads both the same way.</p>'],
-])}
-${pyNote('<p><strong><code>*args</code> and <code>**kwargs</code>.</strong> In a function definition, <code>**kwargs</code> means “accept any extra keyword arguments and put them in a dictionary called <code>kwargs</code>”; <code>*args</code> does the same for extra positional arguments, as a tuple. Library base classes often call your method with more arguments than you need, and these let your method accept them without listing each one.</p>')}
-<p>The test endpoint, <code>POST /test/fake-model</code>, did not change, so every step 1 test still scripts the model the same way. That is the payoff of keeping the model behind one small interface.</p>
+...
+def get_model(customer_id: uuid.UUID) -> BaseChatModel:
+    name = model_name()
+    if name == "fake":
+        return FakeModel(customer_id=customer_id)
+    # Support chat needs quick, short answers: low effort means less thinking.
+    return ChatAnthropic(model=name, max_tokens=4000, effort="low")  # reads ANTHROPIC_API_KEY
+`,
+  notes: [
+    ['class FakeModel(BaseChatModel):', '<p>Inherits LangChain’s chat-model methods (<code>invoke</code>, <code>ainvoke</code>, callbacks), so the graph treats the ' + w('fake model') + ' and Claude identically.</p>'],
+    ['queues: ClassVar[', '<p><code>ClassVar</code> tells the class that <code>queues</code> belongs to <code>FakeModel</code> itself rather than each instance, so every fake shares the same queued test scripts.</p>'],
+    ['def bind_tools(', '<p><code>**kwargs</code> accepts any extra keyword arguments LangChain passes in a ' + w('dictionary') + '. Claude attaches tool schemas here; the fake already has its script, so it returns <code>self</code>.</p>'],
+    ['def _generate(', '<p>The internal method (leading underscore) that LangChain calls when the graph awaits <code>ainvoke</code>. It pops the next scripted reply for this customer.</p>'],
+    ['AIMessage(content="", tool_calls=[call])', '<p>Returns a tool request in LangChain’s standard shape (<code>name</code>, <code>args</code>, <code>id</code>), matching what <code>ChatAnthropic</code> builds from Claude’s <code>tool_use</code> blocks.</p>'],
+    ['def get_model(', '<p>Returns either <code>FakeModel</code> or <code>ChatAnthropic</code>. Notice the same settings as before: <code>max_tokens=4000</code> and <code>effort="low"</code>.</p>'],
+  ],
+})}
+${keyIdea('<p>A framework earns its keep when an agent must <em>pause and resume</em> across requests. LangGraph’s ' + w('checkpoint', 'checkpoints') + ' and ' + w('interrupt', 'interrupts') + ' save and restore half-finished turns without custom plumbing.</p>')}
+${testerEye('<p>Because <code>FakeModel</code> still reads from <code>POST /test/fake-model</code>, every test from <a href="/learn/agent-fake-model/">Testing without a model</a> runs unchanged against the LangGraph version. Keeping old tests green while swapping the engine is how you prove no behaviour regressed.</p>')}
 
-<h2>What was kept, what was replaced</h2>
-${table(['Step 1 (hand-written)', 'Step 2 (LangGraph)'], [
-  ['`agent.py`: the loop in one function', '`graph.py`: three nodes and two routing functions'],
-  ['`ClaudeModel` around the Anthropic SDK', '`ChatAnthropic` from langchain-anthropic'],
-  ['`messages` table, loaded and saved by `api.py`', 'LangGraph’s checkpointer saves the state; migration `0002` drops `messages`'],
-  ['read-only tools only', 'plus three **action** tools that wait for Confirm'],
-  ['`POST /v1/chat`', 'plus `POST /v1/chat/confirm`'],
+${checkYourself([
+  {
+    q: 'Why did CardVault move from a hand-written loop to LangGraph?',
+    options: [
+      'Claude stopped supporting plain Python loops',
+      'Human confirmation spans two HTTP requests, so the agent must pause, save state and resume',
+      'LangGraph makes each call to Claude cheaper',
+      'A hand-written loop cannot call read-only bank tools',
+    ],
+    answer: 1,
+    why: '<p>Pausing for Confirm and resuming in a later request is what needs saved state and interrupts. Claude still works fine with plain Python loops, LangGraph does not change token prices, and the hand-written loop already ran read-only tools.</p>',
+  },
+  {
+    q: 'Why does `FakeModel` inherit from `BaseChatModel`?',
+    options: [
+      'So it can call the real Anthropic API during tests',
+      'So the graph can call `bind_tools` and `ainvoke` on it exactly as it does on `ChatAnthropic`',
+      'Because Python requires every class to have a parent class',
+      'So Postgres saves the fake queue inside checkpoints',
+    ],
+    answer: 1,
+    why: '<p>Sharing the <code>BaseChatModel</code> interface lets the graph run unchanged with either Claude or the fake. <code>FakeModel</code> never calls the internet, Python classes need no parent class, and queues stay in memory rather than Postgres.</p>',
+  },
 ])}
-<p>The tools, the system prompt, the <code>turns</code> table with its trace, the limit of 8 tool calls and the fake model’s test endpoint all carried over. The step 1 code stays in the repository’s history under the git tag <code>agent-handwritten</code>; code titled “(step 1)” on this site comes from it.</p>
-${keyIdea('<p>Frameworks earn their place when the agent must <em>stop and wait</em>: for a human approval, a long job or a second request. Saving and resuming a half-finished agent is the hard part, and LangGraph’s checkpoints and interrupts do it for you.</p>')}
 
-${testerEye('<p>A rewrite like this is a regression risk, and the step 1 tests are the safety net. CardVault’s step 1 smoke checks for the agent (replies, traces, the 401 and 404 cases, the tool-call limit) are unchanged in the script and pass against the LangGraph version; the Confirm checks were added after them. Keep the old tests when the engine changes; that is how you prove the change kept the behaviour.</p>')}
+${doIt({
+  task: '<p>Compare two messages from alice: (1) “How many cards do I have?” and (2) “Report my debit card lost.” For each one, write down how many HTTP requests the browser sends, whether the agent must pause between requests, and whether a hand-written loop would be enough.</p>',
+  hint: '<p>Ask yourself which message only reads data and which one changes alice’s account.</p>',
+  answer: '<ol><li><b>“How many cards do I have?”</b> One HTTP request (<code>POST /v1/chat</code>), no pause, read-only tool (<code>list_cards</code>). A hand-written loop handles this easily.</li><li><b>“Report my debit card lost.”</b> Two HTTP requests (<code>POST /v1/chat</code> to propose and pause, then <code>POST /v1/chat/confirm</code> to confirm or cancel). The agent must save its state between requests, which is where LangGraph’s checkpoints and interrupts pay off.</li></ol>',
+})}
 
 ${interview({
-  say: `<p>“Our assistant started as a hand-written loop. When we added actions that need the customer’s confirmation, we moved to LangGraph, because a confirmation spans two HTTP requests and the agent has to stop and resume in between. LangGraph checkpoints the state to Postgres after every step and has interrupts for human approval. We use LangChain’s ChatAnthropic for Claude, and our fake model is a LangChain chat model too, so tests didn’t change.”</p>`,
+  say: '<p>“We built the first assistant as a hand-written loop. When we added account-changing actions that require customer confirmation, one turn had to span two HTTP requests. We moved to LangGraph for Postgres checkpointing and human-in-the-loop interrupts, used LangChain’s ChatAnthropic for Claude, and kept our FakeModel behind the same BaseChatModel interface so existing tests did not change.”</p>',
   qa: [
-    ['When would you not use a framework for an agent?', '<p>When the agent runs start to finish in one request, with a few tools and no pauses. A short hand-written loop is easier to read and debug. The framework pays off with human approval, long-running or resumable work, and branching flows.</p>'],
-    ['What is human-in-the-loop and why does a bank want it?', '<p>A human approves a step before the agent takes it. For actions that change money or access, it stops a misunderstanding or a prompt injection from causing harm, and it gives a clear record of who approved what.</p>'],
-    ['What is the difference between LangChain and LangGraph?', '<p>LangChain provides building blocks: message types, chat-model wrappers for each provider, tool definitions. LangGraph builds stateful agents from them as graphs, with checkpointing and interrupts.</p>'],
+    ['When would you skip a framework and write the loop by hand?', '<p>When an agent finishes inside one request with a handful of read-only tools and no human pauses. A short hand-written loop has fewer layers and is quicker to trace. A framework pays off once you need resumable pauses, persistent state or complex branching.</p>'],
+    ['Why does a bank insist on human-in-the-loop for actions?', '<p>A model can misread a request, or a prompt injection can try to trigger an unwanted change. Requiring explicit confirmation stops silent damage and records that the customer approved the exact action.</p>'],
+    ['How do LangChain and LangGraph relate?', '<p>LangChain provides model wrappers and standard message types across providers. LangGraph sits on top to run stateful agent graphs with checkpointing and interrupts.</p>'],
   ],
 })}
 `,

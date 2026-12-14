@@ -23,4 +23,8 @@ export const glossary = {
   container: { word: 'container', def: 'One running service packed with everything it needs, started by Docker.', lesson: 'setup-local' },
   make: { word: 'make', def: 'A command that runs named recipes from a file called Makefile, so `make up` stands for a longer command.', lesson: 'setup-local' },
   dictionary: { word: 'dictionary', def: 'Python’s `{"key": value}` collection. You read a value with `d["key"]` or `d.get("key")`.', lesson: 'py-data' },
+  checkpoint: { word: 'checkpoint', def: 'A saved snapshot of the whole graph state after one step, stored under a thread id so the graph can resume later.', lesson: 'langgraph-memory' },
+  interrupt: { word: 'interrupt', def: 'A pause inside a LangGraph node that saves the graph and waits for an outside answer, such as a customer pressing Confirm.', lesson: 'langgraph-interrupts' },
+  thread: { word: 'thread', def: 'One conversation’s chain of checkpoints in LangGraph, grouped by a `thread_id` (here the `conversation_id`).', lesson: 'langgraph-memory' },
+  reducer: { word: 'reducer', def: 'A rule on a LangGraph state field that combines new values with old ones instead of replacing them, such as appending new messages.', lesson: 'langgraph-graph' },
 };

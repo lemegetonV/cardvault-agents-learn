@@ -72,10 +72,10 @@ const parts = [
         blurb: 'FastAPI, Postgres and async Python: the service around the agent, which every agent job also expects.',
         canNow: 'The assistant is a web service: alice’s app can send it a message, and it remembers the chat.',
         lessons: [
-          ['agent-service-map', 'Where the assistant lives', true],
           ['svc-fastapi', 'FastAPI: the agent’s API', true],
           ['svc-postgres', 'Postgres: the agent’s memory and records', true],
           ['svc-async', 'Async Python: serving many chats at once', true],
+          ['agent-service-map', 'Where the assistant lives', true],
         ],
       },
       {

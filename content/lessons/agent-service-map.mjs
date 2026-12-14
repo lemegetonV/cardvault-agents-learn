@@ -1,47 +1,71 @@
-import { figure, tree, code, table, keyIdea, testerEye, interview, lines, pyNote } from '../../src/components.mjs';
+import { tree, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { serviceMap } from '../diagrams/agents.mjs';
 
 export default {
   minutes: 9,
-  lede: 'Before reading the agent’s code line by line, get the map: where the assistant sits among CardVault’s services, which files it is made of and what each one is for, and what happens, in order, when a customer sends a message.',
-  youWill: 'You will be able to sketch agent-service on a whiteboard, name its files and their jobs, and trace one chat message from request to stored trace.',
+  lede: 'You have now met each piece of the service around the agent: FastAPI at the door, Postgres for memory, async for many customers at once. This page puts them together. You will follow one message from alice’s app through the service and back, and see how little of it is AI.',
   body: `
-<h2>Where it sits</h2>
-<p>The assistant is a new CardVault service, <strong>agent-service</strong>, on port 8006. It is built like the other services (Python, FastAPI, its own Postgres database), and it owns no bank data at all. Everything it knows about a customer it fetches from the existing services, as that customer.</p>
-${figure({ svg: serviceMap(), caption: 'agent-service in the middle: the model on one side, the bank’s customer APIs on the other, its own database below.' })}
+<h2>A moment in the chat</h2>
+${chat([
+  ['you', 'Which of my cards are in my phone wallet?'],
+  ['tool', 'get_wallet_status', '{}', 'CREDIT ending 4417 and DEBIT ending 2045 are added'],
+  ['bot', 'Your credit card ending 4417 and your debit card ending 2045 are in your phone wallet.'],
+], { play: true, caption: 'One message, one tool call, one reply. Behind it, five parts of one service work in order.' })}
+<p>To alice this is one question and one answer. To the bank it is a web request that must be checked, a conversation that must be found, an agent loop that calls the bank on her behalf, and a record that must be saved. All of that lives in one service: <strong>agent-service</strong>, on port 8006.</p>
 
-<h2>The files</h2>
+<h2>The idea in one picture</h2>
+<p>Press <b>Start</b> to see who agent-service talks to.</p>
+${walk({
+  id: 'service-map',
+  svg: serviceMap(),
+  steps: [
+    { title: 'The door', note: 'alice’s app sends `POST /v1/chat` with her login token. FastAPI checks both before anything else happens.' },
+    { title: 'The model', note: 'agent-service sends the conversation to Claude, or to the ' + w('fake model') + ' when no API key is set.' },
+    { title: 'The bank', note: 'Tools call the bank’s existing customer APIs **with alice’s own token**. The assistant can see only what alice could see in her app.' },
+    { title: 'Its own database', note: 'Conversations and traces go in the agent’s own Postgres database. It holds no bank data at all.' },
+  ],
+})}
+<p>The service is built like every other CardVault service, from a handful of files:</p>
 ${tree([
   ['app/services/agent/', 0, 'the support assistant'],
-  ['main.py', 1, 'wires the service together, plus two **test-only** endpoints: queue fake answers, read a trace'],
-  ['api.py', 1, 'the customer API: `POST /v1/chat`. Loads the conversation, runs one turn, saves the result'],
-  ['agent.py', 1, 'the **agent loop**: model, tools, model, until there is an answer'],
-  ['tools.py', 1, 'the three tools: what the model is told about them, and the code that runs them'],
-  ['llm.py', 1, 'the model: `ClaudeModel` (the real API) or `FakeModel` (scripted, for tests), and the price table'],
-  ['prompts.py', 1, 'the system prompt: the assistant’s standing instructions'],
-  ['models.py', 1, 'the database tables (here “models” means tables, not AI models)'],
-  ['migrations/', 1, 'creates those tables when the service starts'],
-], 'app/services/agent')}
-<p>Notice how small the AI part is. <code>agent.py</code>, <code>tools.py</code> and <code>llm.py</code> are the agent. Everything else is an ordinary web service, the same shape as the card or profile service.</p>
+  ['api.py', 1, 'the door: `POST /v1/chat`'],
+  ['agent.py', 1, 'the **agent loop**'],
+  ['tools.py', 1, 'the three tools that call the bank'],
+  ['llm.py', 1, 'the model: real Claude or the fake model'],
+  ['prompts.py', 1, 'the ' + w('system prompt')],
+  ['models.py', 1, 'the database tables (“models” here means tables, not AI models)'],
+  ['main.py', 1, 'wires it all together'],
+], 'app/services/agent (first version)')}
+<p>Only <code>agent.py</code>, <code>tools.py</code> and <code>llm.py</code> are the agent. The rest is an ordinary web service.</p>
 
-<h2>The API</h2>
-<p>One endpoint does the work. The customer’s login token goes in the <code>Authorization</code> header, as for every CardVault customer API.</p>
-${table(['', ''], [
-  ['Request', '`POST /v1/chat` with `{"message": "Why was my last payment declined?"}`, and `conversation_id` to continue an earlier chat'],
-  ['Response', '`{"conversation_id": "...", "reply": "...", "trace_id": "..."}`'],
-  ['Errors', '401 without a token; 404 `CONVERSATION_NOT_FOUND` for an unknown conversation or someone else’s; 422 for an empty or over-long message'],
-])}
+<h2>Try it small</h2>
+<p>This toy is the whole service in miniature: a FastAPI endpoint, a SQLite table of messages, and a stand-in for the agent loop that just counts the chat so far. It sends three messages: one new chat, a reply in the same chat, then a second new chat. Two small new pieces of Python:</p>
+<ul>
+<li><code>body.conversation_id or str(uuid.uuid4())</code>: <code>or</code> gives the left side if it has a value, otherwise the right side. So a missing id becomes a fresh random one.</li>
+<li><code>//</code> divides and drops the remainder: <code>3 // 2</code> is <code>1</code>. Each turn stores two messages, so <code>len(history) // 2</code> counts earlier turns.</li>
+</ul>
+${runPy({
+  file: 'svc_mini.py',
+  output: `This is message 1 of our chat. You said: Hi
+This is message 2 of our chat. You said: Thanks
+This is message 1 of our chat. You said: Hello?`,
+  task: '<p>In the last request, add the first chat’s <code>conversation_id</code>, the same way <code>same_chat</code> does, and press <b>Run</b>. The last line now says <code>message 3</code>: the service found the earlier messages by their id.</p>',
+})}
+${predict('What would the second line say if the `with db:` block were deleted?', '<p><code>This is message 1 of our chat.</code> Nothing would be saved, so the second request would find no history. The model side would be just as forgetful: without stored messages, every turn starts from nothing.</p>')}
 
-<h2>One message, in order</h2>
-<p>Here is the endpoint’s body, slightly shortened. Read it as five steps.</p>
-${code({ title: 'app/services/agent/api.py (step 1)', src: `
+<h2>See it in CardVault</h2>
+<p>Here is the real endpoint from the first version of the assistant, a little shortened. It does what the toy does, with real checks. Click a line.</p>
+${codeWalk({
+  title: 'app/services/agent/api.py (step 1)',
+  src: `
 async def chat(
     body: ChatRequest, request: Request, customer: Customer = Depends(require_customer)
 ) -> ChatReply:
     db = _db(request)
     if body.conversation_id is None:
         conversation_id = uuid.uuid4()
-        ...
+...
         history: list[dict] = []
     else:
         conversation_id = body.conversation_id
@@ -50,47 +74,50 @@ async def chat(
             history = await load_history(s, conversation_id)
 
     model = llm.get_model(customer.customer_id)
-    started = time.monotonic()
+...
     turn = await run_turn(model, history, body.message, bearer_token(request) or "")
-    latency_ms = int((time.monotonic() - started) * 1000)
-    ...
+...
     return ChatReply(conversation_id=conversation_id, reply=turn.reply, trace_id=trace_id)
-` })}
-${lines([
-  ['async def chat(body: ChatRequest, request: Request, customer: Customer = Depends(...)) -> ChatReply:', '<p>The function FastAPI runs for each <code>POST /v1/chat</code>. Its parameters are filled in by FastAPI, not by our code: <code>body</code> is the JSON the customer sent, already checked against <code>ChatRequest</code>; <code>request</code> is the raw HTTP request; <code>customer</code> is the signed-in customer. <code>-> ChatReply</code> says what it returns. The <a href="/learn/svc-fastapi/">FastAPI lesson</a> takes each of these apart.</p>'],
-  ['if body.conversation_id is None:', '<p><code>None</code> is Python’s “no value”. The customer left <code>conversation_id</code> out, so this is a new chat. Use <code>is None</code> (not <code>== None</code>) to test for it.</p>'],
-  ['conversation_id = uuid.uuid4()', '<p>Makes a new random id, such as <code>44ca21ba-…</code>. A <strong>UUID</strong> is practically impossible to guess or repeat.</p>'],
-  ['history: list[dict] = []', '<p>An empty list, with a type hint saying it will hold dictionaries (the earlier messages). A new chat has none.</p>'],
-  ['async with db.session() as s:', '<p>Opens a database session for the indented lines and closes it afterwards, even if one of them fails. <code>with</code> is Python’s “open, use, always tidy up” statement; <code>async with</code> is the version that can wait. The <a href="/learn/svc-postgres/">Postgres lesson</a> covers sessions.</p>'],
-  ['turn = await run_turn(model, history, body.message, token)', '<p>Runs the agent loop and waits for it. Everything AI happens inside this one line.</p>'],
-  ['time.monotonic()', '<p>A clock for measuring durations. Taking it before and after the turn gives the latency in seconds; <code>* 1000</code> and <code>int(...)</code> turn that into whole milliseconds.</p>'],
-  ['return ChatReply(conversation_id=…, reply=…, trace_id=…)', '<p>Builds the response object. FastAPI turns it into JSON for the customer.</p>'],
-])}
-<p>So, as five steps:</p>
-<ol>
-<li><strong>Who is asking.</strong> <code>Depends(require_customer)</code> checks the login token before any of this runs. A missing or expired token never reaches the agent.</li>
-<li><strong>Which conversation.</strong> No <code>conversation_id</code> means a new chat with an empty history. Otherwise <code>own_conversation</code> checks it belongs to this customer, and <code>load_history</code> reads its earlier messages, because the model has no memory of its own.</li>
-<li><strong>Which model.</strong> <code>get_model</code> returns the real Claude, or the fake model when no API key is set.</li>
-<li><strong>One turn.</strong> <code>run_turn</code> is the agent loop. It gets the history, the new message and the customer’s token, which it will hand to the tools.</li>
-<li><strong>Save and answer.</strong> The new messages and a trace of the turn are stored (the part shown as <code>...</code>), and the reply goes back.</li>
-</ol>
+`,
+  notes: [
+    ['async def chat(', '<p><strong>1. Who is asking.</strong> FastAPI has already checked the token and the body before this line runs (<a href="/learn/svc-fastapi/">FastAPI: the agent’s API</a>).</p>'],
+    ['if body.conversation_id is None:', '<p><strong>2. Which conversation.</strong> No id means a new chat: a fresh UUID, saved with alice as its owner, and an empty history.</p>'],
+    ['await own_conversation(', '<p>For an existing chat, first check it belongs to alice. Someone else’s chat, or one that does not exist, gets the same answer: 404 <code>CONVERSATION_NOT_FOUND</code>.</p>'],
+    ['history = await load_history(', '<p>Then load its earlier messages, because the model remembers nothing (<a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>).</p>'],
+    ['model = llm.get_model(', '<p><strong>3. Which model.</strong> The real Claude, or the fake model when no API key is set.</p>'],
+    ['turn = await run_turn(', '<p><strong>4. One turn.</strong> The agent loop from <a href="/learn/agent-loop/">The agent loop</a>, with the history, the new message and alice’s token for the tools. Everything AI happens inside this one line.</p>'],
+    ['return ChatReply(', '<p><strong>5. Save and answer.</strong> The skipped lines save the new messages and the trace in one transaction; then the reply goes back with the conversation id, so the app can continue the chat.</p>'],
+  ],
+})}
+${keyIdea('<p>agent-service is an ordinary web service with a small agent inside. It owns no bank data, reaches the bank only with the customer’s own token, and records what the agent did on every turn.</p>')}
+${testerEye('<p>The map shows the test boundaries. The door (status codes, who owns a conversation) is tested like any API. The tools are tested against the bank. The loop is tested with the fake model. And the stored trace lets an evaluation check the steps, not only the reply.</p>')}
 
-<h2>What it stores</h2>
-${table(['Table', 'One row per', 'Holds'], [
-  ['`conversations`', 'chat', 'which customer owns it'],
-  ['`messages`', 'message', 'the conversation exactly as the model saw it, including tool requests and results'],
-  ['`turns`', 'customer message', 'the reply and the **trace**: every model call and tool call, tokens, cost and time'],
+${checkYourself([
+  {
+    q: 'bob somehow learns the id of one of alice’s conversations and sends it with his own token. What happens?',
+    options: ['He continues alice’s chat', 'He gets 401', 'He gets 404 CONVERSATION_NOT_FOUND', 'A new chat starts for him'],
+    answer: 2,
+    why: '<p><code>own_conversation</code> checks the owner and answers 404, the same as for an id that does not exist, so it does not even confirm the chat is real. His token is valid, so it is not 401, and the service never quietly starts a new chat for a given id.</p>',
+  },
+  {
+    q: 'Which of these does agent-service keep in its own database?',
+    options: ['alice’s card balances', 'Copies of her purchases', 'Her conversations and a trace of each turn', 'Her password'],
+    answer: 2,
+    why: '<p>It stores only what the assistant produces. Balances and purchases stay in the bank’s services and are fetched with her token each time; passwords belong to the login service.</p>',
+  },
 ])}
-${keyIdea('<p>agent-service is an ordinary web service with a small agent inside. It owns no bank data, it reaches the bank only through the customer’s own token, and it records what the agent did on every turn.</p>')}
 
-${testerEye('<p>The map tells you where the test boundaries are. The API (status codes, ownership of conversations, validation) is tested like any API. The tools are tested against the bank services. The agent loop is tested with the fake model. And the stored trace is what lets an evaluation check not just the reply, but the steps that produced it.</p>')}
+${doIt({
+  task: '<p>On your local CardVault, start a chat as alice, then continue it by sending back the <code>conversation_id</code> you received. Then send a made-up id instead. What status does the made-up id get?</p>',
+  hint: '<p>Use the chat command from <a href="/learn/setup-local/">Run CardVault on your laptop</a>. To continue, the body is <code>{"conversation_id": "…", "message": "…"}</code>. Any valid UUID works as a made-up id, for example <code>00000000-0000-4000-8000-000000000000</code>.</p>',
+  answer: '<p>Sending the real id continues the chat. The made-up id gets <code>404</code> with <code>"error_code":"CONVERSATION_NOT_FOUND"</code>, exactly what bob would get for alice’s chat. An id that is not a UUID at all, such as <code>"abc"</code>, gets 422 instead, because FastAPI refuses it before the endpoint runs.</p>',
+})}
 
 ${interview({
-  say: `<p>“The assistant is its own service. A customer posts a message with their login token; the service loads the conversation, runs the agent loop, and stores the new messages plus a trace of the turn. The agent loop sends the chat and tool definitions to Claude and runs the tools Claude asks for, each one a call to an existing bank API with the customer’s own token. So the agent owns no bank data and can only see what the customer could see in the app.”</p>`,
+  say: `<p>“The assistant is its own service. A customer posts a message with their login token; the service checks it, loads the conversation, runs the agent loop, and stores the new messages and a trace. The tools call existing bank APIs with the customer’s own token, so the agent owns no bank data and sees only what the customer could see.”</p>`,
   qa: [
-    ['Why give the agent its own service and database?', '<p>It has its own data (conversations and traces), its own dependencies (the model SDK) and its own failure modes and cost. Keeping it separate means the bank services stay unchanged and it can be scaled, limited or switched off on its own.</p>'],
-    ['Why store the whole conversation in your own database?', '<p>The model API keeps no state, so every call must resend the conversation. Storing it also gives an audit trail of what the assistant said and did, which a bank needs, and which tests and evaluations read.</p>'],
-    ['What does the 404 for someone else’s conversation protect?', '<p>Without the ownership check, anyone who learned a conversation id could continue another customer’s chat and see its history. Returning 404 rather than 403 also avoids confirming that the id exists.</p>'],
+    ['Why give the agent its own service and database?', '<p>It has its own data, its own dependencies and its own costs and failures. Separate, it can be limited or switched off without touching the bank services.</p>'],
+    ['Why answer 404, not 403, for someone else’s conversation?', '<p>A 403 would confirm the id exists. 404 gives away nothing, and it is the same answer as for an id that was never created.</p>'],
   ],
 })}
 `,

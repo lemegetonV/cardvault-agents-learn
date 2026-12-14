@@ -1,91 +1,102 @@
-import { figure, code, keyIdea, testerEye, interview, lines, pyNote } from '../../src/components.mjs';
+import { keyIdea, testerEye, interview, checkYourself, mixUp } from '../../src/components.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt } from '../../src/blocks.mjs';
 import { asyncTimeline } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'You have seen async def and await in every file of the agent. This lesson explains why. An agent spends almost all its time waiting: for Claude, for the bank’s APIs and for the database. Async Python lets one process use those waits to serve other customers, and it is a standard interview topic for anyone building agent services.',
-  youWill: 'You will be able to explain what async and await do, why an agent service needs them, what blocks the event loop and how to avoid it, and how independent waits can overlap.',
+  minutes: 8,
+  lede: 'You met async and await on one program. Now picture a hundred customers chatting at once, all served by one Python program. This page shows why the agent service is async from top to bottom, and the one mistake that quietly turns it back into a queue.',
   body: `
-<h2>Where the time goes</h2>
-<p>When CardVault’s assistant answered alice’s “Why was my last payment declined?” with the real Claude model, the turn took about 5.5 seconds, across three model calls and two tool calls. Almost none of that was CardVault’s Python running. It was the service <strong>waiting</strong>: for Claude to answer over the internet, and for the card and wallet services to reply.</p>
-<p>The agent service runs as one Python process. If that process simply stopped during each wait, it could serve one chat at a time, and the tenth customer would wait for nine others. Async Python fixes this without extra processes or threads.</p>
-${figure({ svg: asyncTimeline(), caption: 'Two chats, one process. With async, each wait lets the other request run.' })}
+<h2>A moment in the chat</h2>
+${chat([
+  ['you', 'Why was my last payment declined?'],
+  ['note', 'About 5.5 seconds pass: three calls to Claude and two to the bank'],
+  ['bot', 'Your payment to Tailspin Air was declined because your debit card ending 2045 did not have enough available.'],
+], { play: true, caption: 'A real turn with the real model. Almost all of those seconds were spent waiting.' })}
+<p>When CardVault’s assistant answered this with the real Claude model, the turn took about 5.5 seconds. Hardly any of that was CardVault’s Python running. It was waiting: for Claude over the internet, and for the card and wallet services. Now imagine bob sends a message one second after alice. Does he wait behind her?</p>
 
-<h2>The idea in three words</h2>
+<h2>The idea in one picture</h2>
+<p>The agent service is one Python program. Press <b>Start</b> to compare two ways it could handle alice and bob.</p>
+${walk({
+  id: 'async-timeline',
+  svg: asyncTimeline(),
+  steps: [
+    { title: 'No await', note: 'The program sits idle while alice waits for Claude, and bob’s request starts only when hers is finished. The tenth customer would wait for nine others.' },
+    { title: 'With await', note: 'At each `await`, alice’s request pauses and the **event loop**, the scheduler inside the program, runs bob’s. Their waits overlap, so both finish in about half the time.' },
+  ],
+})}
+<p>Only one piece of Python runs at any moment. What overlaps is the waiting, and waiting is what an agent mostly does.</p>
+
+<h2>Try it small</h2>
+<p>This toy is a FastAPI app with two versions of a chat endpoint. Each pretends to wait one second for Claude. Three customers send a message at the same moment, using <code>asyncio.gather</code> from <a href="/learn/py-async/">async and await</a>.</p>
 <ul>
-<li><strong><code>async def</code></strong> defines a <strong>coroutine</strong>: a function that can pause part-way and carry on later.</li>
-<li><strong><code>await</code></strong> marks a place where it may pause: “start this slow thing, and while it is not finished, let something else run”.</li>
-<li>The <strong>event loop</strong> is the scheduler that runs inside the process. It keeps a list of paused coroutines and, whenever the one running reaches an <code>await</code>, switches to another that is ready to continue.</li>
+<li><code>/chat/good</code> waits with <code>await asyncio.sleep(1)</code>, a polite pause that lets other requests run.</li>
+<li><code>/chat/blocking</code> keeps the program busy for a second with no <code>await</code>, the way a library without async support would.</li>
+<li><code>*[…]</code> unpacks a list into separate arguments: <code>gather(*[a, b, c])</code> is the same as <code>gather(a, b, c)</code>.</li>
 </ul>
-<p>Only one piece of Python runs at any instant; what overlaps is the waiting. That is exactly what an agent needs, because its work is waiting.</p>
+${runPy({
+  file: 'svc_async.py',
+  output: `/chat/good     3 chats took 1.0 s
+/chat/blocking 3 chats took 3.0 s`,
+  task: '<p>Add a fourth name, <code>"dave"</code>, to the list and press <b>Run</b>. The good endpoint still takes about 1 second; the blocking one now takes about 4.</p>',
+})}
+${predict('With ten customers, how long would each endpoint take?', '<p>About <b>1 second</b> for <code>/chat/good</code>, because all ten waits overlap. About <b>10 seconds</b> for <code>/chat/blocking</code>, because each request holds the program for a full second before the next can start.</p>')}
 
-<h2>The await points in one chat</h2>
-<p>Every slow step in the agent is awaited. Here are three you have already read:</p>
-${code({ title: 'app/services/agent/api.py (step 1)', src: `
+<h2>See it in CardVault</h2>
+<p>Here are the waits inside the first version of the assistant’s endpoint. Every slow step has an <code>await</code> in front of it.</p>
+${codeWalk({
+  title: 'app/services/agent/api.py (step 1)',
+  src: `
+async def chat(
+...
+        async with db.session() as s:
+            await own_conversation(s, conversation_id, customer)
+            history = await load_history(s, conversation_id)
+...
     turn = await run_turn(model, history, body.message, bearer_token(request) or "")
-` })}
-${code({ title: 'app/services/agent/llm.py (step 1)', src: `
-        response = await self.client.messages.create(
-` })}
-${code({ title: 'app/services/agent/tools.py (step 1)', src: `
-    async with http_client.client(base_url) as client:
-        response = await client.get(
-            path, params=params, headers={"Authorization": f"Bearer {token}"}
-        )
-` })}
-${lines([
-  ['await run_turn(...)', '<p>The endpoint waits for the whole agent loop. While it does, other requests run.</p>'],
-  ['await self.client.messages.create(...)', '<p>The longest wait of all: a call to Claude, often a second or more. <code>AsyncAnthropic</code> is the SDK’s async client; the plain <code>Anthropic</code> client would stop the whole process instead.</p>'],
-  ['async with … / await client.get(...)', '<p>The bank call, made with <code>httpx</code>’s async client. The database is reached with <code>asyncpg</code> through SQLAlchemy’s async engine, so <code>await s.execute(...)</code> waits the same way.</p>'],
+...
+    async with db.transaction() as s:
+        await s.execute(
+`,
+  notes: [
+    ['async def chat(', '<p>The endpoint itself is a coroutine, so FastAPI can pause it at any <code>await</code> and serve another request meanwhile.</p>'],
+    ['async with db.session() as s:', '<p>Opening a database session can wait for a free connection, so even this <code>with</code> is async.</p>'],
+    ['await own_conversation(', '<p>A database read: is this alice’s chat? While Postgres answers, other chats run.</p>'],
+    ['history = await load_history(', '<p>Another read: the earlier messages, from <a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>.</p>'],
+    ['turn = await run_turn(', '<p>The longest wait of all: the whole agent loop, with its calls to Claude and to the bank. Inside it, the Anthropic library’s <code>AsyncAnthropic</code> client and the <code>httpx</code> async client wait the same way.</p>'],
+    ['await s.execute(', '<p>Saving the turn, the last wait before the reply goes back to alice.</p>'],
+  ],
+})}
+<p>Every library on this path has an async version: FastAPI, the Anthropic library, httpx and the database driver. One library without one, anywhere in the chain, would make that line behave like <code>/chat/blocking</code> and every customer would queue behind it.</p>
+${mixUp('<p>“It says <code>async def</code>, so it can’t block.” It can. <code>async def</code> only <em>allows</em> pausing; the pause happens at an <code>await</code>. A slow call without <code>await</code> inside an async function, such as <code>time.sleep(1)</code> or the synchronous <code>anthropic.Anthropic()</code> client, holds the whole program.</p>')}
+${keyIdea('<p>An agent service spends most of its time waiting on the model, other APIs and the database. With <code>await</code> on every wait, one program serves many customers at once.</p>')}
+${testerEye('<p>A blocking call is invisible with one user and obvious with ten. A small load test with several customers at once, like the toy, catches it: response times grow in a straight line with the number of users instead of staying flat.</p>')}
+
+${checkYourself([
+  {
+    q: 'Inside an `async def` endpoint, someone writes `time.sleep(2)`. Ten customers send a message together. Roughly how long until the last one gets a reply (ignoring the model)?',
+    options: ['About 2 seconds', 'About 20 seconds', 'Instantly', 'It crashes'],
+    answer: 1,
+    why: '<p><code>time.sleep</code> has no <code>await</code>, so each request holds the program for 2 seconds in turn: 10 × 2 = 20. With <code>await asyncio.sleep(2)</code> it would be about 2. Python runs it happily, so there is no crash.</p>',
+  },
+  {
+    q: 'What does the event loop do when a request reaches `await`?',
+    options: ['Stops the program until the wait ends', 'Starts a new copy of the program', 'Switches to another request that is ready to run', 'Cancels the request'],
+    answer: 2,
+    why: '<p>That is the whole point of <code>await</code>: the paused request waits while others run. Stopping the program is what happens <em>without</em> <code>await</code>, and async uses one program, not copies.</p>',
+  },
 ])}
-<p>That is why every library in the request path has an async version: FastAPI, the Anthropic SDK, httpx, SQLAlchemy with asyncpg. One blocking library in the chain undoes the benefit.</p>
 
-<h2>The mistake to recognise: blocking the loop</h2>
-${code({ title: 'Example · blocking.py (do not do this)', src: `
-import time
-import anthropic
-
-client = anthropic.Anthropic()  # the synchronous client
-
-
-async def chat(message: str) -> str:
-    time.sleep(1)  # blocks: nothing else can run for a second
-    response = client.messages.create(  # blocks too: no await, sync client
-        model="claude-haiku-5-5",
-        max_tokens=500,
-        messages=[{"role": "user", "content": message}],
-    )
-    return response.content[0].text
-` })}
-<p>This is inside <code>async def</code>, yet it serves one customer at a time, because neither slow line has an <code>await</code>. <code>time.sleep</code> and the synchronous client hold the process until they finish, so the event loop cannot switch. The fixes are the async versions: <code>await asyncio.sleep(1)</code> and <code>anthropic.AsyncAnthropic()</code> with <code>await</code>.</p>
-${pyNote('<p><strong>Calling a coroutine without <code>await</code>.</strong> Writing <code>run_turn(...)</code> without <code>await</code> does not run it; it only creates a coroutine object, and Python later warns “coroutine was never awaited”. If a value looks like <code>&lt;coroutine object …&gt;</code> instead of a result, a missing <code>await</code> is the first thing to check.</p>')}
-
-<h2>Overlapping independent waits</h2>
-<p>Inside one turn, CardVault runs the tools the model asked for one after another. When the model asks for two tools at once and they do not depend on each other, they could run together with <code>asyncio.gather</code>, which starts several coroutines and waits for all of them:</p>
-${code({ title: 'Example · gather.py', src: `
-import asyncio
-
-from services.agent.tools import get_wallet_status, list_cards
-
-
-async def look_up_both(token: str) -> tuple[dict, dict]:
-    cards, wallet = await asyncio.gather(
-        list_cards(token),
-        get_wallet_status(token),
-    )
-    return cards, wallet
-` })}
-<p>The two bank calls now overlap, so the step takes as long as the slower one rather than both added together. CardVault keeps the simpler one-at-a-time version because its tool calls take tens of milliseconds against a model call of a second or more; the saving would be small, and a sequential trace is easier to read. That is the usual trade-off: overlap the waits that matter, and keep the rest simple.</p>
-${keyIdea('<p>An agent service is mostly waiting, so it is async from top to bottom: each slow call is awaited, and while one chat waits for Claude, the same process serves the next. One blocking call in that chain makes every customer wait in line.</p>')}
-
-${testerEye('<p>Async problems hide in single-user tests and appear under load. A blocked loop shows up as latency that grows with the number of concurrent chats, even though each chat alone is fast. A small load test (ten chats at once with the fake model, so it is free) that checks the slowest response is how you catch it.</p>')}
+${doIt({
+  task: '<p>In the toy, “fix” <code>/chat/blocking</code> so it also takes about 1 second for three chats. Change only its waiting lines.</p>',
+  hint: '<p>Replace the busy loop with the same polite pause the good endpoint uses.</p>',
+  answer: '<pre><code>@app.post("/chat/blocking")\nasync def blocking(customer: str) -> dict:\n    await asyncio.sleep(1)\n    return {"reply": f"Hello {customer}"}</code></pre><p>Both lines now print about 1.0 s. In real code the fix is the same idea: use the async version of the library and put <code>await</code> in front of the call.</p>',
+})}
 
 ${interview({
-  say: `<p>“The agent service is I/O-bound: it spends its time waiting on the model API, the bank APIs and Postgres. So it is fully async: FastAPI handlers are coroutines, and the Anthropic SDK, httpx and SQLAlchemy are used through their async clients, awaited at every call. While one chat waits for Claude, the event loop serves others in the same process. The thing to avoid is a blocking call inside async code, which stalls every request.”</p>`,
+  say: `<p>“An agent spends most of each turn waiting for the model, the bank’s APIs and the database. The service is async from top to bottom: FastAPI, the Anthropic async client, httpx and an async database driver. Each <code>await</code> lets the event loop serve other customers, so one process handles many chats. The classic mistake is a blocking call inside <code>async def</code>, which turns the service back into a queue.”</p>`,
   qa: [
-    ['What is the difference between async and multithreading here?', '<p>Async runs one thing at a time in one thread and switches only at <code>await</code> points, which suits work that is mostly waiting on the network. Threads run in parallel and switch at any moment, which brings locking problems. For an I/O-bound service like an agent, async serves many connections cheaply.</p>'],
-    ['What happens if you call a synchronous HTTP client inside an async endpoint?', '<p>It blocks the event loop for the whole request, so every other request on that process waits. The service still works with one user, which is why the bug is easy to miss until a load test.</p>'],
-    ['When would you use asyncio.gather in an agent?', '<p>When independent slow calls can run together, for example several read-only tool calls requested at once, or the same evaluation question sent to the model several times. Not for steps that depend on each other’s results.</p>'],
+    ['Does async make Python run on several processor cores?', '<p>No. One program switches between requests while they wait, so waits overlap but only one piece of Python runs at a time. That suits network waiting; heavy number-crunching needs other tools.</p>'],
+    ['How would you spot a blocking call in an async service?', '<p>Send several requests at once and watch the response times. If they grow with the number of requests even though each one only waits on the network, something is blocking the event loop.</p>'],
   ],
 })}
 `,
