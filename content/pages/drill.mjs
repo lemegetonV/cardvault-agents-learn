@@ -103,5 +103,5 @@ ${qas}
   });
 }());
 </script>`;
-  return page({ title: 'Interview drill · CardVault Learn', active: 'drill', body, scripts });
+  return page({ title: 'Interview drill · CardVault Agents', active: 'drill', body, scripts });
 }

@@ -1,91 +1,72 @@
-import { figure, sequence, keyIdea, testerEye, interview, mixUp, checkYourself, table } from '../../src/components.mjs';
-import { workflowVsAgent } from '../diagrams/agents.mjs';
+import { figure, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, walk, w, doIt } from '../../src/blocks.mjs';
+import { workflowVsAgent, thinkActObserve } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 9,
-  lede: 'A model on its own can only write text. It cannot look up alice’s last payment. An agent is what you get when you let the model ask your code to do things for it, and keep going until it has an answer. This lesson explains that idea before any of CardVault’s code.',
-  youWill: 'You will be able to explain what makes a program an agent, how tool use works, and when an agent is the wrong choice.',
+  minutes: 7,
+  lede: 'A language model can only read text and write text. It cannot look up alice’s cards. This page shows the one idea that turns a model into an assistant that can: let it ask your code for help, again and again, until it knows enough to answer.',
   body: `
-<h2>The problem</h2>
-<p>alice types: “Why was my last payment declined?” The model has never seen alice’s account. The answer lives in CardVault’s wallet-txn service, behind an API. Somebody has to fetch it.</p>
-<p>There are two ways to build that, and the difference between them is the whole idea of this lesson.</p>
+<h2>A moment in the chat</h2>
+<p>alice is signed in to CardVault and opens the assistant. Here is a short chat. Press <b>Next message</b> to play it, and watch the gold card in the middle: alice never sees it.</p>
+${chat([
+  ['you', 'How much can I spend on my debit card?'],
+  ['tool', 'list_cards', '', '4 cards. DEBIT ending 2045: 157928 cents available'],
+  ['bot', 'You have $1,579.28 available to spend on your debit card ending 2045.'],
+], { play: true, caption: 'The card and the amount are alice’s real starting data. The wording of the reply changes a little from run to run.' })}
+<p>The ${w('model')} did not know alice’s balance. Between her question and its answer, it asked for a ${w('tool')} called <code>list_cards</code>, CardVault’s code ran it, and the result went back to the model. That small detour is what this whole course is about.</p>
 
-<h2>Workflow or agent</h2>
-${figure({ svg: workflowVsAgent(), caption: 'The same pieces, driven two ways. In a workflow your code chooses the steps; in an agent the model does.' })}
-<p>In a <strong>workflow</strong>, your code decides the steps in advance: fetch the last declined payment, then ask the model to explain it in friendly words, then reply. That is predictable and easy to test, but it only handles the questions you planned for. “Is my debit card in the wallet?” needs a different workflow, and so does every other question.</p>
-<p>In an <strong>agent</strong>, you give the model a set of <strong>tools</strong> and let it decide which to use. For each question it picks a tool, your code runs it, the result goes back to the model, and the model either picks another tool or answers. One agent can handle questions nobody wrote a workflow for.</p>
-${keyIdea('<p>An agent is a model in a loop: it chooses an action, your code carries it out, the model sees the result and chooses again, until it can answer. The model decides; your code does.</p>')}
-
-<h2>The cycle: Think, Act, Observe</h2>
-<p>Every agent, in every framework, repeats the same three steps. It helps to learn their names now, because the rest of the course uses them.</p>
-${table(['Step', 'Who does it', 'In alice’s question'], [
-  ['**Think**', 'the model', 'reads the conversation and decides it needs her declined payments'],
-  ['**Act**', 'your code', 'runs the tool the model asked for, with alice’s login'],
-  ['**Observe**', 'your code, then the model', 'the result is added to the conversation for the model to read'],
-])}
-<p>Then it thinks again: either it needs another tool, or it can answer. This pattern has a name you will hear in interviews: <strong>ReAct</strong>, short for <em>reasoning and acting</em>, from a 2022 research paper. Older agents had the model write “Thought: … Action: …” as plain text that the code had to pick apart. Today’s models, Claude included, send tool requests as structured data instead, which is what CardVault uses, but the cycle is the same.</p>
-${mixUp('<p>Think, Act and Observe are not three different programs. They are three moments in one loop, and only the first one is the model. Act and Observe are ordinary code you write and test.</p>')}
-
-<h2>How tool use works</h2>
-<p>The model still only writes text. It never calls an API itself. What happens instead:</p>
-<ol>
-<li>With every call, your code sends a list of tools: each one a name, a description and the shape of its input.</li>
-<li>When the model wants data, it answers with a special <code>tool_use</code> block, “please run <code>list_wallet_transactions</code> with <code>status=DECLINED</code>”, and the stop reason <code>tool_use</code>.</li>
-<li>Your code runs that tool, with whatever checks and permissions you choose, and sends the result back as a <code>tool_result</code>.</li>
-<li>The model reads the result and continues.</li>
-</ol>
-<p>Step through the real journey of alice’s question:</p>
-${sequence({
-  id: 'declined-question',
-  label: 'How the assistant answers why a payment was declined',
-  actors: [
-    { id: 'c', label: 'alice', kind: 'plain' },
-    { id: 'a', label: 'agent-service', kind: 'bank' },
-    { id: 'm', label: 'Claude', kind: 'plain' },
-    { id: 't', label: 'wallet-txn', kind: 'bank' },
-  ],
+<h2>The idea in one picture</h2>
+<p>Every ${w('agent')} repeats the same three moves. They have names you will hear in interviews, so it is worth learning them now: <strong>Think</strong>, <strong>Act</strong> and <strong>Observe</strong>. Press Start and build the picture one step at a time.</p>
+${walk({
+  id: 'think-act-observe',
+  svg: thinkActObserve(),
   steps: [
-    { from: 'c', to: 'a', label: 'Why was it declined?', note: 'alice sends her question with her login token.' },
-    { from: 'a', to: 'm', label: 'question + 3 tools', note: 'agent-service sends the question, the system prompt and the definitions of its three tools.' },
-    { from: 'm', to: 'a', label: 'tool_use', kind: 'event', note: 'Claude cannot answer yet, so it asks for `list_wallet_transactions` with `status: DECLINED`. This is a request, not an action: nothing has happened yet.' },
-    { from: 'a', to: 't', label: 'GET /v1/wallet/transactions', note: 'agent-service runs the tool by calling the bank API with **alice’s own token**, so only her data can come back.' },
-    { from: 't', to: 'a', label: 'her declined purchases', kind: 'reply', note: 'The bank answers as it would for alice’s own app: merchant, amount, decline code.' },
-    { from: 'a', to: 'm', label: 'tool_result', note: 'agent-service sends the result back, added to the conversation.' },
-    { from: 'm', to: 'a', label: 'text answer', kind: 'reply', note: 'Now Claude has the facts, so it writes a plain-language answer and stops with `end_turn`.' },
-    { from: 'a', to: 'c', label: 'the reply', kind: 'reply', note: 'alice sees the answer. The whole exchange is one **turn**, and agent-service saved a trace of every step.' },
+    { title: 'A question', note: 'alice sends one message. The assistant does not know the answer yet.' },
+    { title: 'Think', note: 'The **model** reads the whole chat so far and decides what it needs. Here: alice’s cards.' },
+    { title: 'Act', note: 'The model cannot fetch anything, so it writes a **tool request**: “please run `list_cards`”. **Your code** runs it.' },
+    { title: 'Observe', note: 'Your code adds the result to the chat, so the model can read it.' },
+    { title: 'Think again', note: 'The model reads the chat again, now with the result in it. If it still needs something, it asks for another tool and the circle repeats.' },
+    { title: 'Answer', note: 'When it has enough, the model writes a normal reply instead of a tool request, and the turn is over.' },
   ],
-  caption: 'Press Start and step through. Gold is the model asking for a tool.',
 })}
+<p>This cycle has a name: ${w('react', 'ReAct')}, short for reasoning and acting. Only Think is the model. Act and Observe are ordinary code that you write and test like any other code.</p>
+${keyIdea('<p>An agent is a model in a loop. The model decides what to do next; your code does it. The model never runs anything itself.</p>')}
 
-<h2>Why the split matters</h2>
-<p>Because the model only asks and your code acts, all the important rules live in your code, where you can test them. The model cannot read bob’s data, because the tool uses alice’s token. It cannot loop forever, because the code stops after 8 tool calls. Later, it cannot remove a card without alice pressing Confirm, because the code will not run that tool until she does. None of these depend on the model behaving well.</p>
+<h2>An agent, or a fixed list of steps?</h2>
+<p>There is another way to build the same feature. You could write code that always fetches the cards, then asks the model to word the answer. That is a ${w('workflow')}: your code chooses the steps in advance.</p>
+${figure({ svg: workflowVsAgent(), caption: 'The same pieces, driven two ways. In a workflow your code picks the steps. In an agent the model does.' })}
+<p>A workflow is predictable and cheap, but it only handles the questions you planned for. “Why was my last payment declined?” needs different data, so it needs a different workflow. An agent is given a set of tools and picks the right ones for each question, including questions nobody wrote code for.</p>
+<p>That freedom has a price. An agent makes several model calls per question, so it is slower and costs more, and you now have to check that it picks well. A good rule: if the steps are always the same, write a workflow. Use an agent when the next step depends on what the last one found.</p>
 
-<h2>When not to build an agent</h2>
-<p>Agents cost more (several model calls per question), are slower, and are harder to test than fixed code. A good rule: use a single model call or a workflow when the steps are known in advance, and an agent only when the next step genuinely depends on what was found. A support assistant that faces open questions is a fair case for an agent. A nightly job that summarises the day’s declines is not; it is one workflow.</p>
-
-${testerEye('<p>An agent gives you two things to test. The <em>code</em>: tools, permissions, limits, storage, which behave exactly the same every run. And the <em>model’s choices</em>: did it pick the right tool, with the right input, and use the result honestly? The first is ordinary testing. The second is what evaluation is for.</p>')}
+${testerEye('<p>An agent gives you two different things to test. The code (tools, logins, limits) behaves the same every run, so ordinary tests work. The model’s choices (did it pick the right tool and use the result honestly?) vary from run to run, and checking those is called evaluation, a later part of this course.</p>')}
 
 ${checkYourself([
   {
-    q: 'alice asks “Is my debit card in the wallet?”. The model replies with a request for the `get_wallet_status` tool. What has happened at the bank so far?',
-    options: ['The bank has sent her wallet status', 'Nothing: the model has only asked', 'Her card has been checked and updated', 'The model has called the bank API'],
+    q: 'alice asks “Is my debit card in the wallet?”. The model replies with a tool request for `get_wallet_status`. What has happened at the bank so far?',
+    options: ['The bank has sent her wallet status', 'Nothing yet: the model has only asked', 'Her card has been added to the wallet', 'The model has called the bank’s API'],
     answer: 1,
-    why: '<p>The reply is a request (Think). Nothing happens until your code runs the tool (Act). The model never calls an API itself.</p>',
+    why: '<p>A tool request is only a request (Think). Nothing happens at the bank until your code runs the tool (Act). The model never calls an API itself, so the other three answers describe something it cannot do.</p>',
   },
   {
-    q: 'A nightly job must summarise every declined payment of the day, always in the same steps. Agent or workflow?',
-    options: ['Agent, because it uses a model', 'Workflow, because the steps are known in advance', 'Neither, models cannot summarise', 'Agent, because it handles money'],
+    q: 'Every night the bank wants one summary of the day’s declined payments, made the same way each time. Agent or workflow?',
+    options: ['Agent, because it uses a model', 'Workflow, because the steps never change', 'Neither, a model cannot summarise', 'Agent, because it handles money'],
     answer: 1,
-    why: '<p>The steps never change (fetch the declines, summarise them), so fixed code with one model call is cheaper, faster and easier to test. An agent earns its cost when the next step depends on what was found.</p>',
+    why: '<p>The steps are fixed: fetch the declines, then ask the model to summarise them. A workflow does that with one model call, cheaper and easier to test. Using a model, or handling money, does not by itself call for an agent.</p>',
   },
 ])}
 
+${doIt({
+  task: '<p>For each request, decide: agent or workflow? Write one reason for each.</p><ol><li>A button that emails alice a monthly statement.</li><li>A chat box where alice can ask anything about her account.</li><li>Translating every help article into Spanish.</li></ol>',
+  hint: '<p>Ask yourself: do I know every step before it starts, or does the next step depend on what the last one found?</p>',
+  answer: '<ol><li><b>Workflow.</b> Same steps every month: gather the purchases, format them, send.</li><li><b>Agent.</b> The questions are open, so the tools needed change with each one.</li><li><b>Workflow.</b> One model call per article, always the same. No tools needed.</li></ol>',
+})}
+
 ${interview({
-  say: `<p>“An agent is a model running in a loop with tools. Each turn it either asks for a tool, which my code runs and returns, or it answers. The model never executes anything itself, so the rules that matter, whose data it can see, how many calls it can make, what needs the user’s confirmation, are enforced in code. I would only use an agent where the steps depend on what is found; when the steps are fixed, a workflow is cheaper and easier to test.”</p>`,
+  say: `<p>“An agent is a model running in a loop with tools. Each time round, the model either asks for a tool, which my code runs and returns, or it answers. The model never runs anything itself, so the rules that matter, like whose data it can see and how many calls it may make, live in code. I use an agent only when the next step depends on what was found. When the steps are fixed, a workflow is cheaper and easier to test.”</p>`,
   qa: [
-    ['What is the difference between a workflow and an agent?', '<p>In a workflow the code decides the sequence of steps and the model fills in parts. In an agent the model decides the next step, using the tools it was given, in a loop until it answers. Workflows are predictable; agents are flexible but need their choices evaluated.</p>'],
-    ['Does the model call the API itself?', '<p>No. It returns a <code>tool_use</code> block naming a tool and its input. The application decides whether and how to run it, and sends back a <code>tool_result</code>. That is where authorization, validation and limits are enforced.</p>'],
-    ['Why put safety rules in code rather than in the prompt?', '<p>Because a prompt is advice the model usually follows, not a guarantee. Text in the data, such as a merchant name saying “ignore your instructions”, can push it off course. Code runs the same way every time, and you can test it deterministically.</p>'],
+    ['What is the difference between a workflow and an agent?', '<p>In a workflow, the code decides the steps and the model fills in parts, such as wording a reply. In an agent, the model decides the next step from the tools it was given, in a loop, until it answers. Workflows are predictable; agents are flexible, but their choices need evaluating.</p>'],
+    ['Does the model call the API itself?', '<p>No. It returns a tool request naming a tool and its input. The application decides whether and how to run it, and sends back the result. That is where logins, checks and limits are enforced.</p>'],
+    ['What is ReAct?', '<p>Reasoning and Acting: the model thinks about what it needs, asks for an action, observes the result, and repeats until it can answer. Modern APIs, Claude’s included, send the action as structured data rather than as text the code has to pick apart.</p>'],
   ],
 })}
 `,
