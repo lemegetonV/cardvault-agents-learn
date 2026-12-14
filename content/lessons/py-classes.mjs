@@ -9,7 +9,7 @@ export default {
 <h2>A moment in the chat</h2>
 ${chat([
   ['you', 'Why was my last payment declined?'],
-  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'Tailspin Air, 9021575 cents, INSUFFICIENT_FUNDS'],
+  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'Tailspin Air, 9021575 cents, INSUFFICIENT_FUNDS, on card ca4d…0002'],
   ['tool', 'list_cards', '', 'card ca4d…0002 is DEBIT ending 2045'],
   ['bot', 'Your payment of $90,215.75 to Tailspin Air was declined because your debit card ending 2045 did not have enough available.'],
 ], { play: true, caption: 'One turn: a question, two tool calls and a reply. The assistant keeps a record of all of it in one object.' })}
@@ -39,7 +39,8 @@ Turn(question='Why was my payment declined?', reply='', tool_calls=0)
 <ul>
 <li><code>def __init__(self, last4: str, available: int) -> None:</code> is the setup method. Python runs it when you write <code>Card("2045", 157928)</code>. <code>self</code> is the new object, passed in automatically.</li>
 <li><code>self.last4 = last4</code> stores a value on the object, so it can be read later as <code>card.last4</code>.</li>
-<li><code>last4: str</code> and <code>-> bool</code> are <strong>type hints</strong>. Read them aloud: “last4 is a string”, “returns true or false”. They are labels for people and editors; Python does not check them when it runs.</li>
+<li><code>last4: str</code> and <code>-> bool</code> are <strong>type hints</strong>. Read them aloud: “last4 is a string”, “returns true or false”. A bar means “or”: <code>dict | None</code> is “a dictionary, or nothing”. Hints are labels for people and editors; Python does not check them when it runs.</li>
+<li><code>from dataclasses import dataclass</code> loads one name from a module. <code>turn.tool_calls += 2</code> adds 2 to the value already there.</li>
 </ul>
 <p>The second class starts with <code>@dataclass</code>. An <code>@</code> line is a <strong>decorator</strong>: it hands the class (or function) below it to a library that adds behaviour. <code>@dataclass</code> reads the type-hinted lines and writes the <code>__init__</code> for you, plus the readable print-out you saw.</p>
 ${mixUp('<p>Type hints do not protect you. <code>Card(2045, "lots")</code> runs without complaint, and fails later in <code>can_pay</code>. Some libraries do read hints and check data, FastAPI among them, which is why hints matter so much in the web service module.</p>')}
@@ -76,7 +77,7 @@ class Turn:
     ['reply: str = ""', '<p>The final answer to alice, empty until the turn ends.</p>'],
     ['new_messages: list', '<p>Read the hint aloud: “a list of dictionaries with text keys and values of any type”. <code>field(default_factory=list)</code> gives each new turn its own fresh empty list. (A plain <code>= []</code> would make every turn share one list, so dataclasses forbid it.)</p>'],
     ['input_tokens: int = 0', '<p>Running totals of the model’s tokens, added to after every model call. They decide the cost.</p>'],
-    ['def trace(self', '<p>A method: it reads the object’s own data through <code>self</code> and builds the dictionary that is saved as the turn’s trace.</p>'],
+    ['def trace(self', '<p>A method: it reads the object’s own data through <code>self</code> and builds the dictionary that is saved as the turn’s trace. <code>cost_usd</code>, a few lines down, is a helper from another file; <a href="/learn/llm-cost/">What a call costs</a> shows it.</p>'],
     ['"tool_calls": sum(', '<p>Counts the steps whose type is <code>"tool_call"</code>: one 1 for each matching step, then <code>sum</code> adds them up. It is the list comprehension idea, without the square brackets.</p>'],
   ],
 })}
@@ -100,14 +101,14 @@ ${checkYourself([
 ${doIt({
   task: '<p>Add a method <code>label(self)</code> to <code>Card</code> in the toy that returns text like <code>"card ending 2045"</code>, then print <code>card.label()</code>.</p>',
   hint: '<p>Indent the new <code>def</code> to the same level as <code>can_pay</code>, and use an f-string with <code>self.last4</code>.</p>',
-  answer: '<pre><code>    def label(self) -> str:\n        return f"card ending {self.last4}"\n\nprint(card.label())</code></pre><p>It prints <code>card ending 2045</code>. A method always takes <code>self</code> first, and reaches the object’s data through it.</p>',
+  answer: '<pre><code># inside class Card, under can_pay:\n    def label(self) -> str:\n        return f"card ending {self.last4}"\n\n# at the end of the file:\nprint(card.label())</code></pre><p>It prints <code>card ending 2045</code>. A method always takes <code>self</code> first, and reaches the object’s data through it.</p>',
 })}
 
 ${interview({
   say: `<p>“We use dataclasses for small objects that mainly hold data, like the record of one chat turn: the reply, the new messages, each step and the token totals. Type hints document every field, and a method turns the record into the trace we store. Dictionaries stay for data that arrives as JSON from outside.”</p>`,
   qa: [
     ['What is a decorator?', '<p>A function that takes another function or class and returns an improved version. <code>@name</code> above a definition applies it. Libraries use them to register or extend your code: <code>@dataclass</code>, FastAPI routes, pytest fixtures.</p>'],
-    ['Are Python type hints enforced?', '<p>Not by Python. Editors and tools like mypy check them, and some libraries such as FastAPI and pydantic read them to validate data at run time.</p>'],
+    ['Are Python type hints enforced?', '<p>Not by Python. Editors and checking tools such as mypy read them, and some libraries, FastAPI among them, use them to check incoming data while the program runs.</p>'],
   ],
 })}
 `,

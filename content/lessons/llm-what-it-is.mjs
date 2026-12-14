@@ -26,7 +26,12 @@ ${figure({ svg: nextToken(), caption: 'The model scores every possible next piec
 </ul>
 
 <h2>Try it small</h2>
-<p>This tiny program learns from four bank-support sentences which word can follow which, then writes new lines one word at a time. Two Python helpers appear here: <code>zip(words, words[1:])</code> pairs each word with the one after it, and <code>random.choices(…, weights=…)</code> picks the next word, favouring words that followed more often.</p>
+<p>This tiny program learns from four bank-support sentences which word can follow which, then writes new lines one word at a time. A few new pieces of Python appear here:</p>
+<ul>
+<li><code>line.split()</code> cuts a sentence into a list of words, and <code>words[1:]</code> is that list without its first word. <code>zip(words, words[1:])</code> pairs each word with the one after it.</li>
+<li><code>for _ in range(steps)</code> repeats a block <code>steps</code> times; <code>_</code> is a name for a counter we do not need. <code>break</code> leaves the loop early, when a word has never been followed by anything.</li>
+<li><code>random.choices(…, weights=…)</code> picks the next word, favouring words that followed more often, and <code>" ".join(out)</code> glues the list of words back into one line with spaces.</li>
+</ul>
 <p>Press <b>Run</b>, then run it again. <code>Run 1</code> and <code>Run 2</code> change from run to run (the output below is one real run). <code>Seeded 1</code> and <code>Seeded 2</code> always match, because <code>random.seed(1)</code> makes the random choices repeat.</p>
 ${runPy({
   file: 'toy_next_word.py',
@@ -52,7 +57,7 @@ def model_name() -> str:
     return os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
 `,
   notes: [
-    ['DEFAULT_MODEL =', '<p>CardVault’s default model, the smallest and cheapest. A name in capitals marks a value that does not change while the service runs.</p>'],
+    ['DEFAULT_MODEL =', '<p>CardVault’s default model, Haiku, the smallest and cheapest of the three Claude 5.5 models. A name in capitals marks a value that does not change while the service runs.</p>'],
     ['os.environ.get("ANTHROPIC_API_KEY")', '<p>Reads the secret key from the environment, or <code>None</code> if it is not set. <code>not</code> turns “missing” into true.</p>'],
     ['return "fake"', '<p>No key means the fake model answers. It costs nothing and gives back replies that a test set up in advance.</p>'],
     ['or DEFAULT_MODEL', '<p><code>or</code> takes the first value that is not empty: <code>ANTHROPIC_MODEL</code> if it is set, otherwise <code>claude-haiku-5-5</code>.</p>'],

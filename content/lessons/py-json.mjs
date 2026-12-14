@@ -8,11 +8,11 @@ export default {
   body: `
 <h2>A moment in the chat</h2>
 ${chat([
-  ['you', 'Why was my last payment declined?'],
-  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'the bank’s answer, sent back to Claude as JSON text'],
-  ['bot', 'Your payment of $90,215.75 to Tailspin Air was declined because there was not enough money available on the card.'],
-], { play: true, caption: 'Both gold parts crossed a network: the request came from Claude, and the result went back to it.' })}
-<p>The tool request in the middle, <code>{"status": "DECLINED", "limit": 1}</code>, arrived over the internet as text. The bank’s answer came back to the assistant as text, and the assistant sent it on to Claude as text. Between those trips, Python worked with dictionaries.</p>
+  ['you', 'How much is left on my debit card?'],
+  ['tool', 'list_cards', '{}', 'her cards, as JSON text, including DEBIT ending 2045 with 157928 cents available'],
+  ['bot', 'Your debit card ending 2045 has $1,579.28 available.'],
+], { play: true, caption: 'Both halves of the gold card crossed a network: the request came from Claude, and the result went back to it.' })}
+<p>The tool request, <code>list_cards</code> with an empty input <code>{}</code>, arrived over the internet as text. The bank’s answer came back to the assistant as text, and the assistant sent it on to Claude as text. Between those trips, Python worked with dictionaries.</p>
 
 <h2>The idea in one picture</h2>
 ${walk({
@@ -26,7 +26,7 @@ ${walk({
 })}
 
 <h2>Try it small</h2>
-<p>This program receives a tool request as text, reads it, then writes a result back as text. <code>type(…).__name__</code> prints what kind of value something is: <code>str</code> is text, <code>dict</code> is a dictionary.</p>
+<p>This program receives a tool request as text, reads it, then writes a result back as text. <code>import json</code> on its second line loads Python’s built-in <code>json</code> module. <code>type(…).__name__</code> gives the name of a value’s type: <code>str</code> (short for string) is Python’s word for text, and <code>dict</code> is a dictionary.</p>
 ${runPy({
   file: 'py_json.py',
   output: `str
@@ -62,7 +62,7 @@ import json
             )
 `,
   notes: [
-    ['import json', '<p>Loads Python’s built-in <code>json</code> module. <code>import</code> lines sit at the top of every file.</p>'],
+    ['import json', '<p>The same <code>import</code> as in the toy. <code>import</code> lines sit at the top of every file.</p>'],
     ['results.append(', '<p><code>.append</code> adds one item to the end of a list. <code>results</code> collects one block for each tool the model asked for in this step.</p>'],
     ['"content": json.dumps(result)', '<p>The tool result block is a dictionary. Its <code>tool_use_id</code> matches the request it answers, and its <code>content</code> is the bank’s answer written as JSON text, exactly as Claude expects it.</p>'],
   ],
@@ -88,11 +88,11 @@ ${checkYourself([
 ${doIt({
   task: '<p>In the toy, add a second card to <code>result</code> (any last4, nickname <code>"Travel"</code>, not frozen) and print how many cards there are after a round trip: <code>len(json.loads(back)["cards"])</code>. Expected: <code>2</code>.</p>',
   hint: '<p>The list after <code>"cards":</code> holds dictionaries separated by commas. Add the new dictionary inside the same square brackets.</p>',
-  answer: '<pre><code>result = {"cards": [\n    {"last4": "2045", "nickname": None, "frozen": False},\n    {"last4": "4417", "nickname": "Travel", "frozen": False},\n]}\n...\nprint(len(json.loads(back)["cards"]))</code></pre><p>The round trip keeps the structure: a list of two dictionaries goes out as text and comes back as a list of two dictionaries.</p>',
+  answer: '<pre><code>result = {"cards": [\n    {"last4": "2045", "nickname": None, "frozen": False},\n    {"last4": "4417", "nickname": "Travel", "frozen": False},\n]}\n# (the lines that print result and make back stay as they are)\nprint(len(json.loads(back)["cards"]))</code></pre><p>The round trip keeps the structure: a list of two dictionaries goes out as text and comes back as a list of two dictionaries.</p>',
 })}
 
 ${interview({
-  say: `<p>“Everything that crosses a boundary in the agent is JSON: the model’s tool requests, the bank’s answers and the tool results we send back. The SDK parses Claude’s JSON for us; we serialise each tool result with <code>json.dumps</code> before returning it, and we never compare raw JSON strings, because spacing and escaping can differ.”</p>`,
+  say: `<p>“Everything that crosses a boundary in the agent is JSON: the model’s tool requests, the bank’s answers and the tool results we send back. Anthropic’s Python library turns Claude’s JSON into dictionaries for us; we turn each tool result into JSON text with <code>json.dumps</code>, and we never compare raw JSON strings, because spacing and escaping can differ.”</p>`,
   qa: [
     ['What is the difference between JSON and a Python dictionary?', '<p>JSON is a text format for sending data between programs. A dictionary is an object in memory. <code>json.loads</code> converts text to a dictionary and <code>json.dumps</code> does the reverse.</p>'],
     ['Why not compare tool inputs as strings in a test?', '<p>Two JSON texts can mean the same data with different spacing, key order or escaping. Parse them and compare the dictionaries instead.</p>'],

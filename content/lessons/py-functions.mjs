@@ -37,10 +37,10 @@ DEBIT ending 2045: USD 1,579.28
 <p>Three new things in that program:</p>
 <ul>
 <li><strong>Default values.</strong> <code>currency="$"</code> means the argument is optional; leave it out and it is <code>"$"</code>. The second call passes it by name, <code>currency="USD "</code>. A <code>name=value</code> inside a call is a <strong>keyword argument</strong>, and you will see them in almost every library call.</li>
-<li><strong>Functions are values.</strong> <code>TOOLS</code> stores <code>list_cards</code> and <code>get_balance</code> without brackets, so the dictionary holds the functions themselves. Brackets mean “call it now”.</li>
+<li><strong>Functions are values.</strong> <code>TOOLS</code> stores <code>list_cards</code> and <code>get_balance</code> without round brackets, so the dictionary holds the functions themselves. Round brackets <code>( )</code> after a name mean “call it now”.</li>
 <li><strong>Unpacking with <code>**</code>.</strong> Two stars before a dictionary spread it into keyword arguments. <code>function(**{"card": "2045"})</code> is the same as <code>function(card="2045")</code>.</li>
 </ul>
-<p>The format <code>{dollars:,.2f}</code> inside the f-string adds a comma every three digits and keeps two decimal places, so 1579.28 prints as <code>1,579.28</code>.</p>
+<p>Two smaller details: <code>/ 100</code> turns cents into dollars, and <code>{dollars:,.2f}</code> inside the f-string adds a comma every three digits and keeps two decimal places, so 1579.28 prints as <code>1,579.28</code>.</p>
 ${predict('What happens if the request’s input is `{"colour": "blue"}` instead?', '<p>Python stops with a <code>TypeError</code>: <code>get_balance</code> has no argument called <code>colour</code>. A model could send exactly that by mistake. The page on errors shows how CardVault catches it and turns it into a result the model can read.</p>')}
 
 <h2>See it in CardVault</h2>
@@ -64,13 +64,13 @@ async def run_tool(name: str, tool_input: dict, token: str) -> dict:
 `,
   notes: [
     ['TOOL_FUNCTIONS = {', '<p>Four tools, each a name and a function, exactly like <code>TOOLS</code> in the toy. A name in capitals is a Python habit for a value that never changes.</p>'],
-    ['async def run_tool', '<p>The function the assistant calls for every tool request. It takes the tool’s name, the model’s input and alice’s login ' + w('token') + '. <code>async</code> lets it wait for the bank without blocking anyone else; the async page explains it.</p>'],
+    ['async def run_tool', '<p>The function the assistant calls for every tool request. It takes the tool’s name, the model’s input and alice’s login ' + w('token') + '; <code>: str</code> and <code>-> dict</code> are labels for what goes in and out. <code>async</code> lets it wait for the bank without blocking anyone else; the async page explains it.</p>'],
     ['"""Run the tool', '<p>Text in triple quotes right under <code>def</code> is a <strong>docstring</strong>: a description for people reading the code. It does nothing when the program runs.</p>'],
     ['function = TOOL_FUNCTIONS.get(name)', '<p>Looks the name up with <code>.get</code>, so an unknown name gives <code>None</code> instead of crashing.</p>'],
-    ['if function is None:', '<p>A model asked for a tool that does not exist. Instead of failing, the code returns a small error dictionary that the model can read and recover from.</p>'],
+    ['if function is None:', '<p><code>is None</code> checks for “nothing”. A model asked for a tool that does not exist. Instead of failing, the code returns a small error dictionary that the model can read and recover from.</p>'],
   ],
 })}
-<p>The next lines of <code>run_tool</code> call the function with <code>function(token, **tool_input)</code>: alice’s token first, then the model’s input unpacked into keyword arguments. The model chooses the input; the token always comes from the code.</p>
+<p>The next lines of <code>run_tool</code> call the function with <code>await function(token, **tool_input)</code> (<code>await</code> waits for the bank; it has its own page): alice’s token first, then the model’s input unpacked into keyword arguments. The model chooses the input; the token always comes from the code.</p>
 ${keyIdea('<p>A function is a value. An agent keeps its tools in a dictionary from name to function, looks up the name the model sent, and calls the function with the model’s input unpacked by <code>**</code>.</p>')}
 
 ${checkYourself([
@@ -81,10 +81,10 @@ ${checkYourself([
     why: '<p>The lookup gives you the function and the brackets call it, with <code>**</code> turning the dictionary into <code>card="2045"</code>. Without brackets you only hold the function. <code>get_balance(args)</code> passes the whole dictionary as one argument, and a dictionary of tools cannot be called.</p>',
   },
   {
-    q: 'Why does CardVault use `TOOL_FUNCTIONS.get(name)` instead of `TOOL_FUNCTIONS[name]`?',
-    options: ['It is faster', 'An unknown name gives `None`, which the code turns into an error result', 'Square brackets do not work with functions', 'It calls the function as well'],
+    q: '`def describe(card, currency="$")`. What does `describe(card)` use for `currency`?',
+    options: ['Nothing, so Python raises an error', '`"$"`, the default', '`None`', 'Whatever the last call used'],
     answer: 1,
-    why: '<p>Square brackets would raise a <code>KeyError</code> and crash the turn when a model invents a tool name. <code>.get</code> returns <code>None</code>, and the next line answers with <code>UNKNOWN_TOOL</code>. Both are equally fast, and neither calls the function.</p>',
+    why: '<p>An argument with <code>=</code> in the <code>def</code> line is optional; leave it out and it takes that default. Python does not remember earlier calls, and it only raises an error for a missing argument that has no default.</p>',
   },
 ])}
 

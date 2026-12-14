@@ -20,7 +20,7 @@ ${chat([
 <p>Your code talks to Claude through the <strong>Messages API</strong>, an ${w('api', 'API')} on the internet that takes ${w('json', 'JSON')} and returns JSON. Anthropic’s Python library, the <strong>SDK</strong> (software development kit), makes the HTTP request, sends your API key and turns the reply into Python objects.</p>
 ${figure({ svg: oneCall(), caption: 'What travels in each direction. Green is CardVault’s code; Claude is an outside service.' })}
 <p>Each request sends five main fields: <code>model</code> (CardVault uses <code>claude-haiku-5-5</code>), <code>max_tokens</code> (a ceiling on the reply’s length), <code>system</code> (the ${w('system prompt')}), <code>messages</code> (the chat so far, as <code>user</code> and <code>assistant</code> turns) and, optionally, <code>tools</code> (the subject of <a href="/learn/agent-tool-use/">How a model asks for a tool</a>).</p>
-<p>You can also set how hard Claude thinks before answering, with <code>output_config={"effort": …}</code>: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or <code>max</code>. Haiku 5.5 uses <code>medium</code> unless told otherwise; CardVault sets <code>low</code> so support replies stay quick and short.</p>
+<p>You can also set how much time Claude spends thinking before it answers, with <code>output_config={"effort": …}</code>: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or <code>max</code>. Haiku 5.5 uses <code>medium</code> unless told otherwise; CardVault sets <code>low</code>, so Claude spends less time thinking and support replies stay quick.</p>
 ${table(['Response field', 'What it holds'], [
   ['`content`', 'a list of **content blocks**, such as `text` for words, or `tool_use` when Claude wants a tool run'],
   ['`stop_reason`', 'why it stopped: `end_turn`, `tool_use`, `max_tokens`, `stop_sequence`, `pause_turn` or `refusal`'],
@@ -39,7 +39,7 @@ Messages now: 3
  - user
  - assistant
  - user`,
-  task: '<p>Press <b>Change the code</b>. Put <code># </code> at the start of the line <code>messages.append({"role": "assistant", …})</code>, then press <b>Run</b>. What does <code>Messages now:</code> print, and what would Claude be missing on the next call?</p>',
+  task: '<p>Press <b>Change the code</b>. Put <code># </code> at the start of the line (a <code>#</code> turns the rest of a line into a comment, which Python skips) <code>messages.append({"role": "assistant", …})</code>, then press <b>Run</b>. What does <code>Messages now:</code> print, and what would Claude be missing on the next call?</p>',
 })}
 ${predict('What happens if you send Claude only `[{"role": "user", "content": "How much more would I have needed?"}]`, leaving out the first two messages?', '<p>Claude cannot know what payment or card alice means. The API keeps no memory, so unless the earlier messages are sent again, the Tailspin Air payment does not exist for it. It would ask, or worse, guess.</p>')}
 

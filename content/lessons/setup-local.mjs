@@ -12,7 +12,7 @@ export default {
   body: `
 <h2>Where you will end up</h2>
 <p>At the end of this page you will have this on your screen: CardVault’s web app, signed in as alice, with the support assistant open in the corner and answering you.</p>
-${hasShot ? shot({ src: 'setup-chat.png', alt: 'The CardVault web app signed in as alice: her wallet shows a credit card ending 4417 and a debit card ending 2045 as enrolled, two more cards not added, and the support assistant panel open with its greeting, alice saying Hi and the reply Hello from the fake model.', caption: 'A real screenshot from a laptop running CardVault. The reply comes from the fake model, so no API key was needed.' }) : '<p class="after">CardVault’s web app signed in as alice: her wallet cards, and the support assistant panel open in the corner with its greeting, alice saying “Hi” and the assistant answering.</p>'}
+${hasShot ? shot({ src: 'setup-chat.png', alt: 'The CardVault web app signed in as alice: her wallet shows a credit card ending 4417 and a debit card ending 2045 as enrolled, two more cards not added, and the support assistant panel open with its greeting, alice saying Hi and the reply Hello from the fake model.', caption: 'A real screenshot from a laptop running CardVault. The reply comes from the fake model, so no API key was needed; “Hello from the fake model” had been queued first, so your own reply will read differently.' }) : '<p class="after">CardVault’s web app signed in as alice: her wallet cards, and the support assistant panel open in the corner with its greeting, alice saying “Hi” and the assistant answering.</p>'}
 
 <h2>What you need first</h2>
 <p>Four tools. Check each one in a terminal; any recent version works. These are the versions on the laptop used for this page:</p>
@@ -88,6 +88,7 @@ web Up 9 seconds (healthy)`],
 <p>Open <a href="http://localhost:3000">localhost:3000</a>, sign in as <strong>alice</strong> with the demo password <code>CardVault-Demo-1</code>, and open the support assistant. Say “Hi”.</p>
 <p>With no API key, the assistant uses the ${w('fake model')}. A real test queues the fake model’s replies in advance. When nothing is queued it always answers <em>“This is the fake model’s answer.”</em> That is fine: the pages ahead explain how it works and what it is good for.</p>
 <p>You can do the same from the terminal. First sign in, which returns alice’s ${w('token')}:</p>
+${code({ title: 'Terminal', lang: 'bash', src: `curl -s localhost:8001/v1/auth/login -H 'content-type: application/json' -d '{"username":"alice","password":"CardVault-Demo-1"}'` })}
 ${code({ title: 'POST localhost:8001/v1/auth/login as alice (real response, tokens cut short)', lang: 'json', src: `
 {
   "access_token": "eyJhbGciOiJS…",
@@ -98,7 +99,7 @@ ${code({ title: 'POST localhost:8001/v1/auth/login as alice (real response, toke
   "customer_id": "a11ce000-0000-4000-8000-000000000001"
 }
 ` })}
-<p>Then send a chat message with that token. Here a test had queued the reply “Hello from the fake model” first:</p>
+<p>Copy the <code>access_token</code> value and keep it in the terminal with <code>ALICE_TOKEN=</code> followed by the value. Then send a chat message with that token. Here a test had queued the reply “Hello from the fake model” first:</p>
 ${terminal([
   ['curl -s localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -H \'content-type: application/json\' -d \'{"message":"Hi"}\'', '{"conversation_id":"2bba665e-ccbc-49bd-9363-a5ed82a8aff0","reply":"Hello from the fake model","trace_id":"90390e9f-de55-44b2-bd9c-35112528b0f6","pending_action":null,"sources":[]}'],
 ], 'Terminal (real output)')}

@@ -1,5 +1,5 @@
 import { keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
-import { chat, walk, runPy, codeWalk, predict, doIt } from '../../src/blocks.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { tryWith } from '../diagrams/python.mjs';
 
 export default {
@@ -39,9 +39,9 @@ caught: the bank did not answer`,
 })}
 <p>The program does three things:</p>
 <ol>
-<li><strong>A setting.</strong> <code>os.environ</code> is a dictionary of the <strong>environment variables</strong> your program was started with: settings that live outside the code, such as which model to use or a secret key. <code>.get</code> with a default works as it does on any dictionary. Nobody set <code>ANTHROPIC_MODEL</code> here, so the default is printed.</li>
+<li><strong>A setting, with a safe default.</strong> A missing setting is a classic way for a program to fail. <code>os.environ</code> is a dictionary of the <strong>environment variables</strong> your program was started with: settings that live outside the code, such as which model to use or a secret key. <code>.get</code> with a default works as it does on any dictionary. Nobody set <code>ANTHROPIC_MODEL</code> here, so the default is printed.</li>
 <li><strong>Catching a failure.</strong> <code>run_tool</code> calls the function inside <code>try</code>. The second call passes <code>colour="blue"</code>, Python raises a <code>TypeError</code>, and <code>except TypeError:</code> returns an error dictionary instead.</li>
-<li><strong>Cleaning up.</strong> <code>Timer</code> has an <code>__enter__</code> method that <code>with</code> runs first and an <code>__exit__</code> method it runs last. <code>raise</code> creates an error on purpose, standing in for a bank that did not answer. <code>__exit__</code> still runs, and the outer <code>except … as error</code> catches the error and prints its message.</li>
+<li><strong>Cleaning up.</strong> <code>Timer</code> has an <code>__enter__</code> method that <code>with</code> runs first and an <code>__exit__</code> method it runs last. (Python hands <code>__exit__</code> the details of any error; <code>*details</code> collects them in one name we do not use.) <code>raise</code> creates an error on purpose, standing in for a bank that did not answer. <code>__exit__</code> still runs, and the outer <code>except … as error</code> catches the error and prints its message.</li>
 </ol>
 ${predict('Delete the outer `try:` and its `except` lines (and un-indent the `with` block). What changes?', '<p><code>stop, even after an error</code> still prints, because <code>with</code> always runs its clean-up. Then the program ends with <code>ConnectionError: the bank did not answer</code>, because nothing catches it any more.</p>')}
 
@@ -63,9 +63,9 @@ WALLET_TXN_URL = os.environ.get("WALLET_TXN_URL", "http://wallet-txn:8004")
         return {"error": "INVALID_TOOL_INPUT", "message": f"Unexpected input for {name}"}
 `,
   notes: [
-    ['CARD_URL = os.environ.get', '<p>Where each bank service lives. The defaults are the addresses inside CardVault’s own containers, and a different setup can override them with environment variables, without changing code.</p>'],
+    ['CARD_URL = os.environ.get', '<p>Where each bank service lives. The defaults are the addresses inside CardVault’s own ' + w('container', 'containers') + ', and a different setup can override them with environment variables, without changing code.</p>'],
     ['function = TOOL_FUNCTIONS.get(name)', '<p>First failure handled without <code>try</code>: an unknown tool name is checked for directly.</p>'],
-    ['try:', '<p>Calling the function is the risky part, because the model chose the input.</p>'],
+    ['try:', '<p>Calling the function is the risky part, because the model chose the input. (<code>await</code> waits for the bank; the next page explains it.)</p>'],
     ['except TypeError:', '<p>An input the function does not accept raises a <code>TypeError</code>. It becomes an <code>INVALID_TOOL_INPUT</code> result, exactly what alice’s chat showed, so the model can try again another way.</p>'],
   ],
 })}
@@ -89,7 +89,7 @@ ${checkYourself([
 ])}
 
 ${doIt({
-  task: '<p>Add a third call to the toy: <code>run_tool(get_balance, {})</code>, with no input at all. Before running it, decide what it will print.</p>',
+  task: '<p>Add a line to the toy: <code>print(run_tool(get_balance, {}))</code>, a call with no input at all. Before running it, decide what it will print.</p>',
   hint: '<p><code>get_balance</code> needs a <code>card</code>. What does Python raise when a required argument is missing?</p>',
   answer: '<p>It prints <code>{\'error\': \'INVALID_TOOL_INPUT\'}</code>. A missing required argument is also a <code>TypeError</code>, so the same <code>except</code> catches it. One handler covers both “unexpected input” and “missing input”.</p>',
 })}

@@ -21,9 +21,10 @@ ${chat([
 ${table(['Model', 'Input, per million tokens', 'Output, per million tokens'], [
   ['`claude-opus-5-5`', '$4.00', '$20.00'],
   ['`claude-sonnet-5-5`', '$2.00', '$10.00'],
-  ['`claude-haiku-5-5` (CardVault’s default)', '$0.10', '$0.50 (for prompts up to 100K tokens; $0.50 and $2.50 beyond)'],
+  ['`claude-haiku-5-5` (CardVault’s default), prompts up to 100K tokens', '$0.10', '$0.50'],
+  ['`claude-haiku-5-5`, prompts over 100K tokens', '$0.50', '$2.50'],
 ])}
-<p>Work through one call that sends 2,000 tokens and gets 150 back. On <code>claude-haiku-5-5</code>: 2,000 × $0.10 / 1,000,000 + 150 × $0.50 / 1,000,000 = $0.0002 + $0.000075 = <strong>$0.000275</strong>. On <code>claude-opus-5-5</code> the same call is $0.008 + $0.003 = <strong>$0.011</strong>, forty times more.</p>
+<p>Work through one call that sends 2,000 tokens and gets 150 back (a rough average for one support turn; real calls vary). On <code>claude-haiku-5-5</code>: 2,000 × $0.10 / 1,000,000 + 150 × $0.50 / 1,000,000 = $0.0002 + $0.000075 = <strong>$0.000275</strong>. On <code>claude-opus-5-5</code> the same call is $0.008 + $0.003 = <strong>$0.011</strong>, forty times more.</p>
 <p>Now step through what happens in an evaluation, where every number gets multiplied. Press <b>Start</b>.</p>
 ${walk({
   id: 'cost-multiply',
@@ -32,12 +33,12 @@ ${walk({
     { title: 'One call', note: '2,000 tokens in and 150 out cost **$0.000275** on Haiku, or **$0.011** on Opus.' },
     { title: 'One turn', note: 'alice’s question took 3 calls. A question that needs three tools takes 4, so the sum allows **4 calls** per turn.' },
     { title: 'Repeated runs', note: 'A model can answer differently each time, so an evaluation runs each case **3 times** and measures a pass rate.' },
-    { title: 'The whole set', note: 'With **13 cases**, that is 156 calls: **$0.0429** on Haiku, but **$1.716** on Opus, for one evaluation run.' },
+    { title: 'The whole set', note: 'CardVault’s golden set has **13 cases**, so that is 156 calls: **$0.0429** on Haiku, but **$1.716** on Opus, for one evaluation run.' },
   ],
 })}
 
 <h2>Try it small</h2>
-<p>This program uses CardVault’s prices to work out one call on each model, then a 156-call evaluation on Haiku. Two small details: <code>1_000_000</code> uses underscores only to make one million easy to read, and <code>:.6f</code> prints a number with six decimal places. Press <b>Run</b>.</p>
+<p>This program uses CardVault’s prices to work out one call on each model, then a 156-call evaluation on Haiku. Some small details: <code>for model in PRICES</code> walks over the dictionary’s keys, the model names; <code>1_000_000</code> uses underscores only to make one million easy to read; <code>:18</code> pads a name to 18 characters so the columns line up, and <code>:.6f</code> prints a number with six decimal places; <code>\\n</code> inside text starts a new line. Press <b>Run</b>.</p>
 ${runPy({
   file: 'toy_cost.py',
   output: `One call (2,000 in, 150 out):
@@ -85,7 +86,7 @@ ${checkYourself([
     q: 'On the three models in the table, how does the price of an output token compare with an input token?',
     options: ['They cost the same', 'Output costs five times as much', 'Input costs five times as much', 'Output is free under 100K tokens'],
     answer: 1,
-    why: '<p>Opus is $4 and $20, Sonnet $2 and $10, Haiku $0.10 and $0.50 (or $0.50 and $2.50 beyond 100K). Output is five times dearer every time; it is never cheaper, equal or free.</p>',
+    why: '<p>Opus is $4 and $20, Sonnet $2 and $10, Haiku $0.10 and $0.50 (or $0.50 and $2.50 beyond 100K). Output costs five times as much every time; it is never cheaper, equal or free.</p>',
   },
   {
     q: 'An evaluation has 13 cases, runs each one 3 times, and each turn makes 4 calls. Why 156 calls?',
@@ -113,7 +114,7 @@ ${doIt({
 })}
 
 ${interview({
-  say: '<p>“Model cost is per million tokens, with output five times dearer than input on these models. One call looks tiny, but an agent makes several calls per turn, resends the growing history each time, and an evaluation repeats every case. So I default to a small model, run code tests on a free fake model, and track tokens and cost per turn in every trace.”</p>',
+  say: '<p>“Model cost is per million tokens, with output costing five times as much as input on these models. One call looks tiny, but an agent makes several calls per turn, resends the growing history each time, and an evaluation repeats every case. So I default to a small model, run code tests on a free fake model, and track tokens and cost per turn in every trace.”</p>',
   qa: [
     ['Why does CardVault default to claude-haiku-5-5?', '<p>A support chat with a few simple tools rarely needs a bigger model, and Haiku 5.5 is forty times cheaper than Opus 5.5 for prompts up to 100K tokens. One setting switches models, so you can compare quality against cost in an evaluation.</p>'],
     ['How can a change to a tool result quietly raise the bill?', '<p>The API is stateless, so every tool result is added to the chat and sent again as input on every later call in that conversation. A large, unfiltered result multiplies input tokens quickly.</p>'],

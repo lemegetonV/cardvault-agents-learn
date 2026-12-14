@@ -1,5 +1,5 @@
 import { keyIdea, interview, checkYourself, mixUp } from '../../src/components.mjs';
-import { chat, walk, runPy, codeWalk, predict, doIt } from '../../src/blocks.mjs';
+import { chat, walk, runPy, codeWalk, predict, doIt, w } from '../../src/blocks.mjs';
 import { awaitTimeline } from '../diagrams/python.mjs';
 
 export default {
@@ -8,12 +8,13 @@ export default {
   body: `
 <h2>A moment in the chat</h2>
 ${chat([
-  ['you', 'Why was my last payment declined?'],
-  ['tool', 'list_wallet_transactions', '{"status": "DECLINED", "limit": 1}', 'Tailspin Air, 9021575 cents, INSUFFICIENT_FUNDS'],
-  ['tool', 'list_cards', '', 'card ca4d…0002 is DEBIT ending 2045'],
-  ['bot', 'Your payment of $90,215.75 to Tailspin Air was declined because your debit card ending 2045 did not have enough available.'],
-], { play: true, caption: 'Three calls to Claude and two to the bank. During each one, the assistant is only waiting.' })}
-<p>To answer alice, the assistant waits for Claude three times and for the bank twice. A call to Claude can take a few seconds. If the service could only wait for one customer at a time, everyone else would queue behind alice. Async code lets one program wait for many things at once.</p>
+  ['you', 'How much is left on my debit card?'],
+  ['note', 'Waiting for Claude…'],
+  ['tool', 'list_cards', '{}', 'DEBIT ending 2045, 157928 cents available'],
+  ['note', 'Waiting for the bank, then for Claude again…'],
+  ['bot', 'Your debit card ending 2045 has $1,579.28 available.'],
+], { play: true, caption: 'Two calls to Claude and one to the bank. During each one, the assistant is only waiting.' })}
+<p>To answer even this simple question, the assistant waits for Claude twice and for the bank once. A call to Claude can take a few seconds. If the service could only wait for one customer at a time, everyone else would queue behind alice. Async code lets one program wait for many things at once.</p>
 
 <h2>The idea in one picture</h2>
 ${walk({
@@ -43,9 +44,10 @@ together: 1.0s`,
   task: '<p>Add a third call to the <code>gather</code>: <code>call_bank("wallet", 1)</code>. Run it. The total stays at about one second, because all three waits overlap.</p>',
 })}
 <ul>
-<li><code>async def</code> makes a function that is allowed to pause. Calling it does not run it straight away; something must <code>await</code> it.</li>
+<li><code>async def</code> makes a function that is allowed to pause. Calling it does not run it straight away: it gives back a <strong>coroutine</strong>, a paused piece of work, and nothing happens until something <code>await</code>s it.</li>
 <li><code>await</code> pauses this function until the result is ready. While it is paused, Python is free to run other work, such as another customer’s request.</li>
 <li>Look at the order in the second half: both calls say <code>ask</code> before either says <code>got</code>. That is the overlap.</li>
+<li><code>time.monotonic()</code> is a stopwatch reading in seconds; the difference between two readings is how long the code took.</li>
 <li><code>asyncio.run(main())</code> starts everything. In CardVault you never write it, because the web server does it for you.</li>
 </ul>
 ${mixUp('<p><code>await</code> does not make one call faster, and two awaits in a row are not parallel. What async gives you is that <em>other</em> work, another request or a second call you started with <code>gather</code>, can run while this one waits.</p>')}
@@ -70,8 +72,9 @@ async def call_bank(base_url: str, path: str, token: str, params: dict | None = 
   notes: [
     ['async def call_bank', '<p>A function that may pause. <code>params: dict | None = None</code> means the filters are a dictionary, or nothing if left out.</p>'],
     ['async with http_client.client', '<p>Opens a connection to one bank service and makes sure it is closed afterwards, even if something fails. <code>as client</code> names the open connection.</p>'],
-    ['response = await client.get(', '<p>The slow part: an HTTP GET to the bank. While it waits, the service keeps serving other chats. alice’s login token goes in the <code>Authorization</code> header, exactly as her own app sends it.</p>'],
-    ['if response.status_code != 200:', '<p>200 means success. Anything else becomes a small error dictionary for the model, using the bank’s own error code when it sent one.</p>'],
+    ['response = await client.get(', '<p>The slow part: a request to read data from the bank’s ' + w('api', 'API') + '. While it waits, the service keeps serving other chats. alice’s login ' + w('token') + ' travels with it, exactly as her own app sends it.</p>'],
+    ['if response.status_code != 200:', '<p><code>!=</code> means “is not equal to”, and 200 is the web’s code for success. Anything else becomes a small error dictionary for the model, using the bank’s own error code when it sent one.</p>'],
+    ['body = response.json() if', '<p>A one-line <code>if</code>: read the error body as JSON if the bank sent one, otherwise use an empty dictionary.</p>'],
     ['return response.json()', '<p><code>.json()</code> is <code>json.loads</code> on the response text: the bank’s answer becomes a dictionary.</p>'],
   ],
 })}
@@ -102,8 +105,8 @@ ${doIt({
 ${interview({
   say: `<p>“The agent service is async end to end. Model calls, bank API calls and database queries are all awaited, so while one conversation waits on Claude, the same process serves other requests. Where calls do not depend on each other, <code>asyncio.gather</code> runs them together.”</p>`,
   qa: [
-    ['Why is async a good fit for an LLM service?', '<p>Most of a request’s time is spent waiting on the network, and a model call can take seconds. Async lets one process handle many requests during those waits, instead of one blocked thread per request.</p>'],
-    ['Does async make code run in parallel?', '<p>Not on several processor cores. It interleaves tasks on one thread while they wait for input and output. For heavy computation you would use processes; for waiting on networks, async is the right tool.</p>'],
+    ['Why is async a good fit for an LLM service?', '<p>Most of a request’s time is spent waiting on the network, and a model call can take seconds. Async lets one program handle many requests during those waits, switching to whichever is ready instead of sitting idle.</p>'],
+    ['Does async make code run in parallel?', '<p>No. One worker switches between tasks while they wait, so waits overlap, but only one piece of Python runs at any moment. That suits waiting on networks; heavy number-crunching needs other tools.</p>'],
   ],
 })}
 `,

@@ -1,7 +1,7 @@
 # Functions: named pieces of work, and how an agent finds one by name.
 
 def describe(card, currency="$"):
-    dollars = card["available"] / 100
+    dollars = card["available"] / 100   # cents to dollars
     return f"{card['product']} ending {card['last4']}: {currency}{dollars:,.2f}"
 
 card = {"last4": "2045", "product": "DEBIT", "available": 157928}
