@@ -32,7 +32,10 @@ ${walk({
 <p>LangGraph needs to be installed on your laptop rather than run in the browser. Read <code>toys/toy_graph.py</code> below, then download and run it locally.</p>
 ${runPy({
   file: 'toy_graph.py',
-  output: 'TODO real output',
+  output: `think     sees: {'question': 'How much can I spend?', 'tool_wanted': '', 'balance': 0, 'answer': ''}
+act       runs: get_balance
+think     sees: {'question': 'How much can I spend?', 'tool_wanted': 'get_balance', 'balance': 1250, 'answer': ''}
+answer: You can spend $1250 on your credit card.`,
   local: 'Runs on your laptop: pip install langgraph, then python3 toys/toy_graph.py',
   task: '<p>Change the starting <code>"balance": 0</code> on the second-to-last line to <code>"balance": 500</code> and run the file again. Notice that <code>act</code> never runs: <code>think</code> sees a balance straight away and <code>after_think</code> routes to <code>END</code>.</p>',
 })}
@@ -118,7 +121,7 @@ ${checkYourself([
 ${doIt({
   task: '<p>Change <code>toys/toy_graph.py</code> so the toy checks and reports the <b>debit</b> card balance ($310) instead of the credit card balance ($1250). Which two lines inside the nodes need editing?</p>',
   hint: '<p>Look at the return line in <code>act</code> and the answer f-string in <code>think</code>.</p>',
-  answer: '<p>Edit line 21 in <code>think</code> and line 27 in <code>act</code>:</p><pre><code># in think:\nreturn {"tool_wanted": "", "answer": f"You can spend ${state[\'balance\']} on your debit card."}\n\n# in act:\nreturn {"balance": balances["debit"]}</code></pre><p>Running <code>python3 toys/toy_graph.py</code> now ends with <code>answer: You can spend $310 on your debit card.</code> Neither the state definition nor any edge had to change.</p>',
+  answer: '<p>Edit the answer line in <code>think</code> and the return line in <code>act</code>:</p><pre><code># in think:\nreturn {"tool_wanted": "", "answer": f"You can spend ${state[\'balance\']} on your debit card."}\n\n# in act:\nreturn {"balance": balances["debit"]}</code></pre><p>Running <code>python3 toys/toy_graph.py</code> now ends with <code>answer: You can spend $310 on your debit card.</code> Neither the state definition nor any edge had to change.</p>',
 })}
 
 ${interview({

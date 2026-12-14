@@ -51,7 +51,9 @@ ${table(['Action tool', 'Bank call', 'What alice confirms'], [
 <p>Before reading CardVault’s code, look at <code>toys/toy_interrupt.py</code>. It pauses a two-node graph with <code>interrupt()</code>, resumes one ${w('thread')} with <code>True</code>, and resumes a second thread with <code>False</code>.</p>
 ${runPy({
   file: 'toy_interrupt.py',
-  output: 'TODO real output',
+  output: `Paused: {'summary': 'Remove card ending 2045?'}
+Confirmed: Card ending 2045 removed.
+Cancelled: Cancelled. Nothing changed.`,
   local: 'Runs on your laptop: pip install langgraph, then python3 toys/toy_interrupt.py',
   task: '<p>Add <code>print("act starting")</code> as the very first line inside <code>act</code>, then run the file again. Count how many times it prints for <code>chat-1</code>: once before the pause, and a second time when <code>Command(resume=True)</code> resumes the node.</p>',
 })}

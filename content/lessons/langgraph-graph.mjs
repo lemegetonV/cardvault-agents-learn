@@ -22,15 +22,17 @@ ${figure({ svg: agentGraph(), caption: 'CardVault’s graph. Gold routes are Cla
 
 <h2>Try it small</h2>
 <p>In the toy graph, every returned key replaced the old value. For a chat history, copying the whole message list in every node would be clumsy. LangGraph solves this with a ${w('reducer')}, declared with Python’s <strong><code>Annotated</code></strong> type hint (a new construct here):</p>
-${code({ title: 'Example · how MessagesState declares its reducer', src: `
-from typing import Annotated
-from typing_extensions import TypedDict
+${code({ title: 'Example · the shape of LangGraph’s MessagesState', src: `
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
 
+
 class MessagesState(TypedDict):
-    messages: Annotated[list, add_messages]
+    messages: Annotated[list[AnyMessage], add_messages]
 ` })}
-<p>Read <code>Annotated[list, add_messages]</code> in two parts. The first item (<code>list</code>) is the normal type hint; anything after the comma is extra metadata for a library. LangGraph reads <code>add_messages</code> and <em>appends</em> returned messages instead of overwriting the list.</p>
+<p>Read <code>Annotated[list[AnyMessage], add_messages]</code> in two parts. The first item, <code>list[AnyMessage]</code> (a list of any kind of message), is the normal type hint; anything after the comma is extra metadata for a library. LangGraph reads <code>add_messages</code> and <em>appends</em> returned messages instead of overwriting the list.</p>
 ${predict('`state["messages"]` currently holds 2 messages and `state["tool_calls"]` is `0`. A node returns `{"messages": [reply], "tool_calls": 1}`. What is in `state` after LangGraph merges it?', '<p><code>state["messages"]</code> now holds <strong>3</strong> messages (the old 2 plus <code>reply</code>, thanks to the <code>add_messages</code> reducer). <code>state["tool_calls"]</code> has no reducer, so it is replaced and becomes <code>1</code>.</p>')}
 
 <h2>See it in CardVault</h2>
