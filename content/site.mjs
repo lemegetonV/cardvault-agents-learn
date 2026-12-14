@@ -32,10 +32,11 @@ const parts = [
       {
         title: 'Language models',
         blurb: 'What a model is, what one call to it looks like, and what it costs.',
-        canNow: 'You can send Claude one message and read what comes back, including the cost.',
+        canNow: 'You can explain what a model does, read one call to Claude and what comes back, and work out what it costs.',
         lessons: [
           ['llm-what-it-is', 'What a language model is', true],
           ['llm-one-call', 'One call to Claude', true],
+          ['llm-cost', 'What a call costs', true],
         ],
       },
       {

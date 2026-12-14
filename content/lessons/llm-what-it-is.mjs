@@ -1,54 +1,113 @@
-import { figure, keyIdea, testerEye, interview, table } from '../../src/components.mjs';
+import { figure, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, runPy, codeWalk, w, predict, doIt } from '../../src/blocks.mjs';
 import { nextToken } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 9,
-  lede: 'CardVault Bank wants a support assistant that answers customers in plain language. The engine behind it is a large language model. Before building anything, you need a clear picture of what that model does, what it cannot do on its own, and why its answers are harder to test than an API’s.',
-  youWill: 'You will be able to explain what a language model is, what a token is, and why the same question can get different answers.',
+  minutes: 8,
+  lede: 'CardVault’s assistant answers customers in plain language, powered by a large language model. Before you wire a model into code, you need to see what it actually does, what it cannot know on its own, and why the same question can get two different answers.',
   body: `
-<h2>What it is</h2>
-<p>A <strong>large language model</strong> (LLM) is a program trained on a huge amount of text to do one thing: given some text, predict what text comes next. Claude, the model this course uses, is one of them. When you ask it a question, it writes the answer one small piece at a time, each time choosing a likely next piece based on everything it has read so far.</p>
-${figure({ svg: nextToken(), caption: 'The model scores every possible next piece, picks one, adds it, and repeats until the answer is complete.' })}
-<p>That simple loop is surprisingly powerful. Because the training text contains explanations, conversations, code and instructions, predicting good next text means the model has learned to follow instructions, reason through a problem, and write in a given style.</p>
+<h2>A moment in the chat</h2>
+<p>Imagine wiring a plain ${w('model')} straight to the chat, with no tools and no bank data yet. Press <b>Next message</b> to see what happens when alice asks about her payment.</p>
+${chat([
+  ['you', 'Why was my payment to Tailspin Air declined?'],
+  ['note', 'The model has no tools here. It sees only alice’s question, never her account.'],
+  ['bot', 'Your payment was likely declined because an unusual travel charge triggered a security hold, or you reached your daily card limit.'],
+], { play: true, caption: 'An example of what a model without data can say: smooth, confident and wrong. In alice’s real data, her debit card ending 2045 had $1,579.28 available for a $90,215.75 payment.' })}
+<p>That confident guess has a name: a <strong>hallucination</strong>. It happens because of how a language model works.</p>
 
-<h2>Tokens</h2>
-<p>The “pieces” are called <strong>tokens</strong>. A token is often a short word or part of a longer word: “declined” might be one token, “CardVault” two or three. As a rough rule for English, a token is about three quarters of a word. Tokens matter to you for two reasons:</p>
+<h2>The idea in one picture</h2>
+<p>A large language model (LLM) does one job. Given some text, it predicts a likely next piece of text, adds it on, and repeats.</p>
+${figure({ svg: nextToken(), caption: 'The model scores every possible next piece, picks one, adds it to the text so far, and repeats until the answer is complete.' })}
+<p>Those pieces are ${w('model tokens', 'tokens')}: often a short word, or part of a longer word. Three things follow from this loop:</p>
 <ul>
-<li><strong>Cost.</strong> You pay per token: for the text you send (input tokens) and for the text the model writes (output tokens). Output costs more.</li>
-<li><strong>Limits.</strong> A model can read a fixed maximum number of tokens at once, its <strong>context window</strong>. Everything it should know for this answer, including the conversation so far, must fit inside it.</li>
+<li><strong>Context window.</strong> A model can only read a fixed number of tokens at once. Everything it needs for this reply, including the chat so far, must fit inside that window.</li>
+<li><strong>Hallucination.</strong> A model only knows its training text and what you send it right now. If you ask about alice’s account without sending her data, a plausible guess is likely text, so it guesses.</li>
+<li><strong>Non-deterministic.</strong> When picking the next token, the model adds a little randomness so its writing sounds natural. Asking the same question twice can give different wording, or a different answer.</li>
 </ul>
 
-<h2>What a model cannot do on its own</h2>
-<p>A model only knows what was in its training text and what you put in front of it now. That has three consequences for a bank assistant:</p>
-${table(['The model does not know…', 'So the assistant must…'], [
-  ['alice’s cards, balance or last payment', 'look them up through the bank’s APIs, using **tools**'],
-  ['what happened in the conversation, unless you send it', 'send the whole conversation with every call'],
-  ['whether it is right', 'be checked by tests and evaluations, because it can sound sure and still be wrong'],
+<h2>Try it small</h2>
+<p>This tiny program learns from four bank-support sentences which word can follow which, then writes new lines one word at a time. Two Python helpers appear here: <code>zip(words, words[1:])</code> pairs each word with the one after it, and <code>random.choices(…, weights=…)</code> picks the next word, favouring words that followed more often.</p>
+<p>Press <b>Run</b>, then run it again. <code>Run 1</code> and <code>Run 2</code> change from run to run (the output below is one real run). <code>Seeded 1</code> and <code>Seeded 2</code> always match, because <code>random.seed(1)</code> makes the random choices repeat.</p>
+${runPy({
+  file: 'toy_next_word.py',
+  output: `Run 1:    Your card was added to the phone wallet
+Run 2:    Your debit card was declined because funds were
+Seeded 1: Your card ending 2045 is active
+Seeded 2: Your card ending 2045 is active`,
+  task: '<p>Press <b>Change the code</b>. Change the first <code>random.seed(1)</code> to <code>random.seed(2)</code>, leave the second one as <code>1</code>, then press <b>Run</b>. Do <code>Seeded 1</code> and <code>Seeded 2</code> still match?</p>',
+})}
+${predict('Look at `Seeded 1`: `Your card ending 2045 is active`. That exact sentence is not in `SENTENCES`. How did the toy invent it?', '<p>In the first sentence, <code>"card"</code> follows <code>"Your"</code>. In the fourth, <code>"ending"</code> follows <code>"card"</code>. The toy stitched two likely steps together without knowing whether the result is true. That is a tiny hallucination.</p>')}
+
+<h2>See it in CardVault</h2>
+<p>CardVault uses <code>claude-haiku-5-5</code> by default, and one setting switches it to <code>claude-sonnet-5-5</code> or <code>claude-opus-5-5</code>. When no API key is set, it uses a ${w('fake model')} instead, so code tests stay free and repeatable. The settings come from environment variables, which you met in <a href="/learn/py-errors/">When things go wrong</a>.</p>
+${codeWalk({
+  title: 'app/services/agent/llm.py (step 1)',
+  src: `
+# The cheapest current model by default; set ANTHROPIC_MODEL to compare Sonnet or Opus.
+DEFAULT_MODEL = "claude-haiku-5-5"
+...
+def model_name() -> str:
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return "fake"
+    return os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+`,
+  notes: [
+    ['DEFAULT_MODEL =', '<p>CardVault’s default model, the smallest and cheapest. A name in capitals marks a value that does not change while the service runs.</p>'],
+    ['os.environ.get("ANTHROPIC_API_KEY")', '<p>Reads the secret key from the environment, or <code>None</code> if it is not set. <code>not</code> turns “missing” into true.</p>'],
+    ['return "fake"', '<p>No key means the fake model answers. It costs nothing and gives back replies that a test set up in advance.</p>'],
+    ['or DEFAULT_MODEL', '<p><code>or</code> takes the first value that is not empty: <code>ANTHROPIC_MODEL</code> if it is set, otherwise <code>claude-haiku-5-5</code>.</p>'],
+  ],
+})}
+${keyIdea('<p>A language model predicts the next token from the text in front of it. It knows nothing about alice unless your code sends her data, and it may answer the same question differently each time.</p>')}
+${testerEye('<p>With an ordinary API, one passing test proves a lot, because the same input gives the same output. With a model, one pass can be luck. You test the code around the model with a fake model that always behaves the same, and evaluate the real model over repeated runs.</p>')}
+
+${checkYourself([
+  {
+    q: 'Why did the plain model invent a security hold when alice asked why her payment failed?',
+    options: [
+      'It read the wrong customer’s record',
+      'Without her data, a plausible guess was likely next text',
+      'Its context window was empty',
+      'It always writes random words',
+    ],
+    answer: 1,
+    why: '<p>A model predicts likely text from what it sees. With no tools it cannot read any customer record, its context window held alice’s question, and its output is plausible rather than random.</p>',
+  },
+  {
+    q: 'What is a model’s context window?',
+    options: [
+      'The chat box the customer types into',
+      'The most tokens the model can read in one call',
+      'The total size of its training data',
+      'The number of calls allowed per day',
+    ],
+    answer: 1,
+    why: '<p>The context window is the token limit for one call. It is not part of the screen, not the training data, and not a daily limit.</p>',
+  },
+  {
+    q: 'Why can one passing run not prove that a real model behaves well?',
+    options: [
+      'The API refuses repeated requests',
+      'Models are non-deterministic, so the next run can answer differently',
+      'Tokens expire after one run',
+      'Every second run uses the fake model',
+    ],
+    answer: 1,
+    why: '<p>A little randomness means the same question can pass once and fail the next time. The API accepts repeated calls, tokens do not expire, and the fake model is chosen only by configuration.</p>',
+  },
 ])}
-<p>The last row has a name. When a model states something false with confidence, for example an amount it never looked up, it is called a <strong>hallucination</strong>. It happens because the model is predicting likely text, and a plausible amount is likely text. The fix is never “ask it nicely”: it is to give the model the real data and to test that it used it.</p>
 
-<h2>Why the same question gets different answers</h2>
-<p>When the model picks the next token, it does not always take the single most likely one. A little randomness makes its writing more natural. So two runs of the same question can word the answer differently, take a different path, or now and then get it wrong. This is called being <strong>non-deterministic</strong>.</p>
-${keyIdea('<p>A model predicts likely text, one token at a time. It knows nothing about your customer unless you give it the data, and it may answer the same question differently each time.</p>')}
-
-${testerEye('<p>Your API tests assume the same input gives the same output, so one passing run proves something. With a model that is no longer true. Later modules test the assistant in two ways: the code around the model with a fake model that always answers the same way, and the model’s behaviour by running each case several times and measuring a <em>pass rate</em>.</p>')}
-
-<h2>Which model, and the words people use</h2>
-<p>Anthropic makes several Claude models. The bigger ones are smarter and cost more; the smaller ones are faster and cheaper. CardVault uses the smallest, <code>claude-haiku-5-5</code>, by default, because a support chat with a few simple tools does not need more and it is by far the cheapest. One setting switches it to <code>claude-sonnet-5-5</code> or <code>claude-opus-5-5</code>, which makes comparing them a good evaluation exercise later.</p>
-${table(['Term', 'Meaning'], [
-  ['prompt', 'the text you send the model'],
-  ['system prompt', 'standing instructions sent with every call, such as “you are CardVault’s support assistant”'],
-  ['completion, response', 'what the model writes back'],
-  ['context window', 'the most tokens the model can read at once'],
-  ['hallucination', 'a confident answer that is not true'],
-])}
+${doIt({
+  task: '<p>Look at <code>SENTENCES</code> in the toy. Which words can follow <code>"was"</code>, and how often? Then add five copies of <code>"Your card was declined"</code> to the list and run it a few times. What changes?</p>',
+  hint: '<p>Find every <code>was</code> in the four sentences and write down the word straight after it. You can check with <code>print(after["was"])</code>.</p>',
+  answer: '<p><code>after["was"]</code> is <code>{\'declined\': 2, \'added\': 1}</code>: “declined” follows “was” in the first and third sentences, “added” in the second. With five more copies it becomes 7 against 1, so generated lines say “was declined” far more often. A model’s training text shapes what it finds likely in the same way.</p>',
+})}
 
 ${interview({
-  say: `<p>“An LLM predicts the next token of text, over and over, based on everything in front of it. It only knows its training data and what we send it, so for anything about a real customer it has to look the data up through tools. It is non-deterministic, so the same question can get different answers. That changes testing: I test the deterministic code around the model separately, and I evaluate the model’s behaviour over repeated runs with pass rates, not single runs.”</p>`,
+  say: '<p>“A language model predicts the next token from the text in front of it, inside a fixed context window. It does not know private customer data unless we supply it, so without tools it can hallucinate plausible answers. Because its output is non-deterministic, I test our own code with a fake model and evaluate the real model across repeated runs.”</p>',
   qa: [
-    ['What is a token, and why should a tester care?', '<p>A token is the unit a model reads and writes, often a short word or part of a word. Testers care because cost is per token, and the context window is measured in tokens, so long conversations or big tool results can make a test expensive or hit the limit.</p>'],
-    ['What is a hallucination, and how do you reduce it?', '<p>A confident but false answer. You reduce it by giving the model the real data (tools, retrieved documents), telling it not to guess, and then checking its answers against the source of truth, for example the database, in evaluations.</p>'],
-    ['Why can’t you test an LLM feature with a single run?', '<p>Because the output is non-deterministic. One pass can be luck. You run each case several times and set a threshold, such as “passes at least 9 times out of 10”, and you test the code around the model with a fake model so those tests stay exact.</p>'],
+    ['What is a hallucination, and how do you reduce it?', '<p>A confident answer that is false, because the model predicts plausible text instead of reading facts. You reduce it by giving the model real data through tools or retrieved documents, telling it not to guess, and checking its answers against the source of truth in evaluations.</p>'],
+    ['Why can’t you test an LLM feature with one run?', '<p>Because the output is non-deterministic, so one pass may be luck. You test the surrounding code with a fake model, and evaluate the real model several times per case to measure a pass rate.</p>'],
   ],
 })}
 `,

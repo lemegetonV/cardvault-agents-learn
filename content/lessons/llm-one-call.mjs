@@ -1,57 +1,53 @@
-import { figure, code, keyIdea, testerEye, interview, table, lines, pyNote } from '../../src/components.mjs';
+import { figure, table, keyIdea, testerEye, interview, checkYourself } from '../../src/components.mjs';
+import { chat, runPy, codeWalk, w, predict, doIt } from '../../src/blocks.mjs';
 import { oneCall } from '../diagrams/agents.mjs';
 
 export default {
-  minutes: 10,
-  lede: 'Every agent, however clever it looks, is built from one repeated action: send some text to the model and read what comes back. This lesson takes that one call apart, using the exact code CardVault’s assistant runs, and shows what it costs.',
-  youWill: 'You will be able to read a call to the Claude Messages API, name each part of the request and the response, and work out its cost.',
+  minutes: 9,
+  lede: 'Every agent is built from one repeated action: send a request to the model and read what comes back. This page opens that single call, shows why your code must resend the whole chat each time, and walks through CardVault’s real call to Claude.',
   body: `
-<h2>One request, one response</h2>
-<p>Claude is reached over the internet through the <strong>Messages API</strong>: an HTTP endpoint, like the CardVault APIs you already know, that takes JSON and returns JSON. Instead of writing the HTTP yourself, you use Anthropic’s <strong>Python SDK</strong> (software development kit), the <code>anthropic</code> library. It builds the request, adds your API key, retries on temporary errors and turns the JSON answer into Python objects.</p>
+<h2>A moment in the chat</h2>
+<p>Watch what happens when alice asks a follow-up question. Press <b>Next message</b> to play it through.</p>
+${chat([
+  ['you', 'Why was my payment to Tailspin Air declined?'],
+  ['bot', 'It was declined because your debit card ending 2045 had $1,579.28 available, and the payment was $90,215.75.'],
+  ['you', 'How much more would I have needed?'],
+  ['note', 'Claude remembers nothing from the first reply. Your code sends all three messages again, so the question makes sense.'],
+  ['bot', 'About $88,636.47 more: the payment was $90,215.75 and the card had $1,579.28 available.'],
+], { play: true, caption: 'The follow-up works only because the app keeps the history and resends it on every call.' })}
+
+<h2>The idea in one picture</h2>
+<p>Your code talks to Claude through the <strong>Messages API</strong>, an ${w('api', 'API')} on the internet that takes ${w('json', 'JSON')} and returns JSON. Anthropic’s Python library, the <strong>SDK</strong> (software development kit), makes the HTTP request, sends your API key and turns the reply into Python objects.</p>
 ${figure({ svg: oneCall(), caption: 'What travels in each direction. Green is CardVault’s code; Claude is an outside service.' })}
-
-<h2>The smallest call</h2>
-<p>Here is a complete call, outside CardVault, so every part is visible:</p>
-${code({ title: 'Example · first_call.py', src: `
-import anthropic
-
-client = anthropic.Anthropic()  # reads the key from ANTHROPIC_API_KEY
-
-response = client.messages.create(
-    model="claude-haiku-5-5",
-    max_tokens=1000,
-    system="You are a friendly bank support assistant. Answer in two sentences.",
-    messages=[
-        {"role": "user", "content": "What does a declined payment mean?"},
-    ],
-)
-
-print(response.content[0].text)
-print(response.stop_reason, response.usage.input_tokens, response.usage.output_tokens)
-` })}
-${lines([
-  ['import anthropic', '<p>Loads the <code>anthropic</code> library so this file can use it. Python code is shared in <strong>modules</strong>; <code>import</code> makes one available under its name.</p>'],
-  ['client = anthropic.Anthropic()', '<p>Creates a <strong>client</strong>, an object that knows how to talk to the API, and stores it in the variable <code>client</code>. The brackets <em>call</em> <code>Anthropic</code>, which builds a new object. It reads your secret key from the environment variable <code>ANTHROPIC_API_KEY</code>, so the key never appears in code. Everything after <code>#</code> is a comment for humans.</p>'],
-  ['client.messages.create(...)', '<p>The dots walk into the object: the client has a <code>messages</code> part, which has a <code>create</code> method (a function that belongs to an object). Calling it sends one HTTP request and waits for the answer.</p>'],
-  ['model="claude-haiku-5-5",', '<p>A <strong>keyword argument</strong>: <code>name=value</code> inside a call. Naming each argument makes the call readable, and their order does not matter. <code>model</code> picks which Claude model answers.</p>'],
-  ['max_tokens=1000,', '<p>A ceiling on the length of the answer. The model stops if it reaches it, mid-sentence if need be.</p>'],
-  ['system="You are a friendly…"', '<p>The <strong>system prompt</strong>: standing instructions that apply to the whole conversation. Text in quotes is a <strong>string</strong>.</p>'],
-  ['messages=[{"role": …, "content": …}]', '<p>The conversation so far. Square brackets make a <strong>list</strong> (an ordered row of values); curly brackets make a <strong>dictionary</strong> (pairs of <code>"key": value</code>, like a JSON object). Each message has a <code>role</code>, either <code>"user"</code> (the person) or <code>"assistant"</code> (the model), and its <code>content</code>.</p>'],
-  ['response.content[0].text', '<p><code>[0]</code> takes the first item of the <code>content</code> list (Python counts from 0), and <code>.text</code> reads its text. <code>print</code> writes it to the terminal.</p>'],
-])}
-
-<h2>What comes back</h2>
-<p>The response is an object with three parts you will use all the time:</p>
-${table(['Field', 'What it holds'], [
-  ['`content`', 'a list of **content blocks**. A `text` block holds words. Later you will meet `tool_use` blocks, where the model asks your code to run a tool, and `thinking` blocks, where the model reasoned before answering.'],
-  ['`stop_reason`', 'why it stopped: `end_turn` (finished), `tool_use` (wants a tool run), `max_tokens` (hit the ceiling) or `refusal` (declined the request)'],
+<p>Each request sends five main fields: <code>model</code> (CardVault uses <code>claude-haiku-5-5</code>), <code>max_tokens</code> (a ceiling on the reply’s length), <code>system</code> (the ${w('system prompt')}), <code>messages</code> (the chat so far, as <code>user</code> and <code>assistant</code> turns) and, optionally, <code>tools</code> (the subject of <a href="/learn/agent-tool-use/">How a model asks for a tool</a>).</p>
+<p>You can also set how hard Claude thinks before answering, with <code>output_config={"effort": …}</code>: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or <code>max</code>. Haiku 5.5 uses <code>medium</code> unless told otherwise; CardVault sets <code>low</code> so support replies stay quick and short.</p>
+${table(['Response field', 'What it holds'], [
+  ['`content`', 'a list of **content blocks**, such as `text` for words, or `tool_use` when Claude wants a tool run'],
+  ['`stop_reason`', 'why it stopped: `end_turn`, `tool_use`, `max_tokens`, `stop_sequence`, `pause_turn` or `refusal`'],
   ['`usage`', 'how many tokens went in (`input_tokens`) and came out (`output_tokens`)'],
 ])}
-${keyIdea('<p>The API has no memory. Each call is independent, so to continue a conversation you send the whole conversation again, with the model’s last answer added as an <code>assistant</code> message.</p>')}
+${keyIdea('<p>The Messages API is stateless: it keeps no memory between calls. Your code adds each reply and each new message to <code>messages</code>, and sends the whole list every time.</p>')}
 
-<h2>The same call inside CardVault</h2>
-<p>CardVault’s assistant makes the same call in <code>llm.py</code>, wrapped in a small <strong>class</strong> so the rest of the code can simply ask “model, reply to this”. (A code title ending in “(step 1)” shows the first, hand-written version of the assistant, which the modules before LangGraph teach. The LangGraph module explains what changed after it.)</p>
-${code({ title: 'app/services/agent/llm.py (step 1)', src: `
+<h2>Try it small</h2>
+<p>This program needs no API key. It uses a ${w('dictionary')} shaped like a real response, reads the text, the stop reason and the token counts, then grows <code>messages</code> ready for the next call. Press <b>Run</b>.</p>
+${runPy({
+  file: 'toy_messages.py',
+  output: `Reply:       It was declined because your debit card ending 2045 had $1,579.28 available.
+Stop reason: end_turn
+Tokens:      180 in, 18 out
+Messages now: 3
+ - user
+ - assistant
+ - user`,
+  task: '<p>Press <b>Change the code</b>. Put <code># </code> at the start of the line <code>messages.append({"role": "assistant", …})</code>, then press <b>Run</b>. What does <code>Messages now:</code> print, and what would Claude be missing on the next call?</p>',
+})}
+${predict('What happens if you send Claude only `[{"role": "user", "content": "How much more would I have needed?"}]`, leaving out the first two messages?', '<p>Claude cannot know what payment or card alice means. The API keeps no memory, so unless the earlier messages are sent again, the Tailspin Air payment does not exist for it. It would ask, or worse, guess.</p>')}
+
+<h2>See it in CardVault</h2>
+<p>CardVault wraps the real call in one small class, so the rest of the assistant simply writes <code>await model.reply(…)</code>. Click a number, or press <b>Next</b>.</p>
+${codeWalk({
+  title: 'app/services/agent/llm.py (step 1)',
+  src: `
 class ClaudeModel:
     def __init__(self, model: str) -> None:
         self.model = model
@@ -67,49 +63,65 @@ class ClaudeModel:
             # Support chat needs quick, short answers: low effort means less thinking.
             output_config={"effort": "low"},
         )
-` })}
-${lines([
-  ['class ClaudeModel:', '<p>Defines a <strong>class</strong>: a blueprint for objects that hold some data and the functions that work on it. Everything indented below belongs to it.</p>'],
-  ['def __init__(self, model: str) -> None:', '<p><code>def</code> defines a function. <code>__init__</code> is the special one Python runs when you create an object, as in <code>ClaudeModel("claude-haiku-5-5")</code>. <code>self</code> is the new object itself. <code>model: str</code> is a <strong>type hint</strong>: a note that <code>model</code> should be a string. <code>-> None</code> says the function returns nothing. Python does not enforce hints; they help readers and tools.</p>'],
-  ['self.model = model', '<p>Stores the model name <em>on the object</em>, so its other methods can read it later as <code>self.model</code>.</p>'],
-  ['anthropic.AsyncAnthropic()', '<p>The <strong>async</strong> version of the client from the example above. Same methods, but they are awaited (see the note below).</p>'],
-  ['async def reply(self, system, messages, tools) -> ModelReply:', '<p>The one method the agent uses. It takes the system prompt, the conversation and the tool list, and returns a <code>ModelReply</code>. <code>list[dict]</code> in the full signature means “a list of dictionaries”.</p>'],
-  ['response = await self.client.messages.create(', '<p>The same call as before, with <code>await</code> in front and two new arguments, explained next.</p>'],
-])}
-${pyNote('<p><strong><code>async</code> and <code>await</code>.</strong> A call to Claude takes a second or more, mostly spent waiting for the network. A function declared with <code>async def</code> can pause at each <code>await</code>, and while it waits the service gets on with other customers’ requests. Read <code>await</code> as “wait here until this finishes, and let others work meanwhile”. You can only <code>await</code> inside an <code>async def</code>, which is why async spreads: the loop, the tools and the endpoint are all <code>async</code> too.</p>')}
-<p>Two things are new. <code>tools</code> lists what the model may ask CardVault to do; the next module is about them. <code>output_config={"effort": "low"}</code> sets how hard the model thinks before it answers. More effort means better reasoning on hard problems, but more tokens and a longer wait. A support chat wants quick, short answers, so CardVault chooses low.</p>
-<p>The method then copies what it needs into a small <code>ModelReply</code> object: the content blocks as plain dictionaries, the stop reason and the token counts. It keeps every block, thinking blocks included, because the API needs them sent back unchanged in the next call of the same conversation.</p>
+        return ModelReply(
+            # Keep every block (thinking blocks too): the API needs them back unchanged
+            # on the next request of the same conversation.
+            content=[b.model_dump(mode="json", exclude_none=True) for b in response.content],
+            stop_reason=response.stop_reason or "end_turn",
+            input_tokens=response.usage.input_tokens,
+            output_tokens=response.usage.output_tokens,
+            model=self.model,
+        )
+`,
+  notes: [
+    ['class ClaudeModel:', '<p>A class that keeps the model name and the SDK client together behind one simple <code>reply</code> method.</p>'],
+    ['self.client = anthropic.AsyncAnthropic()', '<p>The SDK’s async client. It reads the secret key from the environment variable <code>ANTHROPIC_API_KEY</code>, so the key never sits in the code.</p>'],
+    ['async def reply(', '<p><code>async</code> and <code>await</code> (from <a href="/learn/py-async/">async and await</a>) let the service serve other customers while it waits for Claude.</p>'],
+    ['max_tokens=4000,', '<p>The length ceiling for one reply. If Claude reaches it, the reply stops there with stop reason <code>max_tokens</code>.</p>'],
+    ['output_config={"effort": "low"},', '<p>Replaces Haiku 5.5’s default effort, <code>medium</code>, with <code>low</code>: less thinking, faster support replies.</p>'],
+    ['content=[b.model_dump(', '<p>A list comprehension that turns each SDK block into a plain dictionary, keeping every block so it can be sent back unchanged next time.</p>'],
+    ['stop_reason=response.stop_reason or "end_turn",', '<p>Records why Claude stopped, with <code>"end_turn"</code> as a fallback if the field is empty.</p>'],
+    ['input_tokens=response.usage.input_tokens,', '<p>Copies both token counts, so the trace can work out the cost, as <a href="/learn/llm-cost/">What a call costs</a> shows.</p>'],
+  ],
+})}
+${testerEye('<p>Every <code>stop_reason</code> is a path your code must handle. Good tests check that <code>refusal</code> gives alice a polite fixed reply instead of a blank one, and that a reply cut short by <code>max_tokens</code> does not break anything.</p>')}
 
-<h2>What one call costs</h2>
-<p>Price is per million tokens, and output costs more than input. CardVault keeps the prices in a table and works out each call’s cost:</p>
-${code({ title: 'app/services/agent/llm.py (step 1)', src: `
-PRICES = {
-    "claude-opus-5-5": (4.00, 20.00),
-    "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-haiku-5-5": (0.10, 0.50),
-    "fake": (0.0, 0.0),
-}
-...
-def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    input_price, output_price = PRICES.get(model, (0.0, 0.0))
-    return round((input_tokens * input_price + output_tokens * output_price) / 1_000_000, 6)
-` })}
-${lines([
-  ['PRICES = { "…": (4.00, 20.00), … }', '<p>A dictionary from model name to its two prices. <code>(4.00, 20.00)</code> is a <strong>tuple</strong>: a fixed pair of values, here the input price and the output price per million tokens. Names in capitals mark a value that never changes (a constant).</p>'],
-  ['input_price, output_price = PRICES.get(model, (0.0, 0.0))', '<p><code>.get(key, default)</code> looks the model up and returns the default when it is missing, instead of failing. Two names on the left <strong>unpack</strong> the pair: the first value goes to <code>input_price</code>, the second to <code>output_price</code>.</p>'],
-  ['… / 1_000_000', '<p>Underscores in a number are only for reading: <code>1_000_000</code> is one million. Prices are per million tokens, so the total is divided by it.</p>'],
-  ['round(…, 6)', '<p>Rounds to 6 decimal places, enough for fractions of a cent.</p>'],
+${checkYourself([
+  {
+    q: 'Why does CardVault resend earlier messages on the second turn of a chat?',
+    options: [
+      'To use fewer input tokens',
+      'Because the Messages API is stateless and keeps no memory',
+      'Because `claude-haiku-5-5` forgets only tool calls',
+      'Because the SDK rejects a one-item `messages` list',
+    ],
+    answer: 1,
+    why: '<p>The API keeps nothing between requests, so the app owns the history. Resending uses more input tokens, not fewer; it applies to every model and every kind of message; and a one-item list is fine for the first turn.</p>',
+  },
+  {
+    q: 'Claude replies with `stop_reason` set to `"max_tokens"`. What happened?',
+    options: [
+      'Claude finished its answer normally',
+      'Claude asked your code to run a tool',
+      'Claude reached the `max_tokens` ceiling and stopped early',
+      'Claude declined the request',
+    ],
+    answer: 2,
+    why: '<p><code>max_tokens</code> means the reply ran into your length limit. A normal finish is <code>end_turn</code>, a tool request is <code>tool_use</code>, and a decline is <code>refusal</code>.</p>',
+  },
 ])}
-<p>A worked example: a call that sends 2,000 tokens and gets 150 back. On <code>claude-opus-5-5</code> it costs 2,000 × $4 / 1,000,000 + 150 × $20 / 1,000,000 = $0.008 + $0.003 = <strong>$0.011</strong>, about a cent. On <code>claude-haiku-5-5</code>, CardVault’s default, the same call costs 2,000 × $0.10 / 1,000,000 + 150 × $0.50 / 1,000,000 = $0.0002 + $0.000075 = <strong>$0.000275</strong>, forty times less. Both sound tiny, but an agent makes several calls per question, and an evaluation runs hundreds of questions several times each, so the choice of model is a real cost decision.</p>
 
-${testerEye('<p>Every call has a cost and a wait time, and both appear in CardVault’s trace for each turn. Treat them like response time in a performance test: something you measure, set a budget for, and check does not creep up when someone changes the prompt or the model.</p>')}
+${doIt({
+  task: '<p>In the toy, make <code>fake_reply</code> look like a tool request: set <code>stop_reason</code> to <code>"tool_use"</code>, with <code>220</code> input tokens and <code>35</code> output tokens. Then add a last line that prints the newest message’s role with <code>messages[-1]["role"]</code>.</p>',
+  hint: '<p>Edit the <code>"stop_reason"</code> and <code>"usage"</code> entries in <code>fake_reply</code>, then add <code>print("Newest:", messages[-1]["role"])</code> at the very end.</p>',
+  answer: '<pre><code>    "stop_reason": "tool_use",\n    "usage": {"input_tokens": 220, "output_tokens": 35},\n...\nprint("Newest:", messages[-1]["role"])</code></pre><p>It prints <code>Stop reason: tool_use</code>, <code>Tokens: 220 in, 35 out</code> and, at the end, <code>Newest: user</code>. (A real tool request would carry a <code>tool_use</code> block in <code>content</code> too; <a href="/learn/agent-tool-use/">How a model asks for a tool</a> shows one.)</p>',
+})}
 
 ${interview({
-  say: `<p>“A model call is an HTTP request to the Messages API. I send the model name, a system prompt with the standing instructions, the conversation as a list of user and assistant messages, the tools it may use and a token ceiling. It returns content blocks, a stop reason and token usage. The API keeps no state, so the app stores the conversation and resends it. Cost is per token, output dearer than input, so I track tokens and cost per turn.”</p>`,
+  say: '<p>“One call to Claude’s Messages API sends the model name, max_tokens, a system prompt, the message history, optional tools and an effort setting. It returns content blocks, a stop reason and token usage. Because the API is stateless, our service stores the conversation and resends it on every call, and it checks the stop reason so refusals, tool requests and length limits are all handled.”</p>',
   qa: [
-    ['What is the difference between the system prompt and a user message?', '<p>The system prompt holds the operator’s standing instructions for the whole conversation, such as the assistant’s role and rules. User messages are what the customer typed. The model gives the system prompt more weight, which is why rules go there and not in the chat.</p>'],
-    ['What does stop_reason tell you, and why test for it?', '<p>Why the model stopped: finished, wants a tool, hit max_tokens or refused. Code must handle each one. A test should cover, for example, that a refusal gives the customer a polite fixed reply instead of an empty message.</p>'],
-    ['How would you keep the API key safe?', '<p>Never in code or the repo. Locally in a git-ignored <code>.env</code> file, in CI as a secret, on a server in its environment file. The SDK reads it from <code>ANTHROPIC_API_KEY</code>. Add a spend limit on the key so a bug cannot run up a large bill.</p>'],
+    ['What does stop_reason tell you, and why should tests check it?', '<p>Why Claude stopped: <code>end_turn</code>, <code>tool_use</code>, <code>max_tokens</code>, <code>stop_sequence</code>, <code>pause_turn</code> or <code>refusal</code>. The code needs a path for each, so a refusal or a cut-off reply never crashes the service or sends an empty message.</p>'],
+    ['Why store messages in your own database instead of relying on the model?', '<p>The Messages API remembers nothing between requests. Storing the history lets the app resend earlier turns, pick a chat up later and show exactly what the model saw.</p>'],
   ],
 })}
 `,
