@@ -97,6 +97,16 @@
   --stop: #f08a80;
   --stop-soft: #3a1c19;
   --code-bg: #0a110e;
+  --code-head: #111b17;
+  --code-ink: #e3ece7;
+  --code-muted: #8fa59b;
+  --code-str: #a6e3a1;
+  --code-key: #fab387;
+  --code-kw: #f38ba8;
+  --code-fn: #cba6f7;
+  --code-attr: #89b4fa;
+  --code-lit: #94e2d5;
+  --code-line: #22302a;
   color-scheme: dark;
 }
 
@@ -1029,7 +1039,11 @@ figcaption { font-size: 0.875rem; margin-top: 10px; }
 .runpy .code-head { display: flex; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--code-line); font: 500 0.75rem/1.4 var(--font-mono); color: var(--code-muted); }
 .runpy pre.rp-view { margin: 0; padding: 16px 18px; overflow: auto; max-height: 30rem; font: 400 0.84rem/1.65 var(--font-mono); color: var(--code-ink); tab-size: 4; }
 .runpy pre.rp-view code { background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
-.rp-edit { display: block; width: 100%; min-height: 12rem; max-height: 36rem; margin: 0; padding: 16px 18px; border: 0; outline: 2px solid var(--accent); outline-offset: -2px; resize: vertical; background: var(--surface); color: var(--code-ink); font: 400 0.84rem/1.65 var(--font-mono); tab-size: 4; white-space: pre; overflow: auto; }
+.rp-code { position: relative; overflow-x: auto; max-height: 30rem; overflow-y: auto; }
+.runpy .rp-code pre.rp-view { overflow: visible; max-height: none; min-width: 100%; width: max-content; box-sizing: border-box; }
+.rp-edit { position: absolute; top: 0; left: 0; margin: 0; padding: 16px 18px; border: 0; outline: none; resize: none; overflow: hidden; box-sizing: border-box; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--code-ink); font: 400 0.84rem/1.65 var(--font-mono); letter-spacing: normal; tab-size: 4; white-space: pre; overflow-wrap: normal; }
+.rp-edit::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.runpy.editing .rp-code { box-shadow: inset 0 0 0 2px var(--accent); }
 .rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 18px; border-top: 1px solid var(--code-line); background: var(--surface); }
 .rp-status { flex: 1 1 14rem; font-size: 0.8125rem; color: var(--muted); }
 .rp-out { padding: 12px 18px 14px; border-top: 1px solid var(--code-line); background: var(--surface); }

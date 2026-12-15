@@ -252,29 +252,65 @@
     }
     return pyReady;
   };
-  document.querySelectorAll('.runpy:not(.local)').forEach((box) => {
-    const run = box.querySelector('.rp-run');
+  // Edit in place: the highlighted code becomes the editor. A see-through textarea lies exactly over
+  // the code, and every keystroke repaints the colours underneath. "Restore original" puts it back.
+  let hlReady = null;
+  const loadHighlighter = () => {
+    if (!hlReady) {
+      hlReady = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = '/assets/highlight.min.js';
+        s.onload = resolve;
+        s.onerror = () => { hlReady = null; reject(new Error('highlighter')); };
+        document.head.append(s);
+      });
+    }
+    return hlReady;
+  };
+  const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const codeEditor = (box, lang, indent, status, hint) => {
+    const view = box.querySelector('.rp-view');
+    const code = view.querySelector('code');
+    const edit = box.querySelector('.rp-edit');
     const change = box.querySelector('.rp-change');
     const reset = box.querySelector('.rp-reset');
-    const view = box.querySelector('.rp-view');
-    const edit = box.querySelector('.rp-edit');
     const orig = box.querySelector('.rp-orig').value;
+    const origHtml = code.innerHTML;
+    const fit = () => { edit.style.width = `${view.offsetWidth}px`; edit.style.height = `${view.offsetHeight}px`; };
+    const paint = () => {
+      const v = edit.value;
+      if (v === orig) code.innerHTML = origHtml;
+      else code.innerHTML = (window.cvHighlight ? window.cvHighlight(v, lang) : escHtml(v)) + (v.endsWith('\n') ? ' ' : '');
+      reset.disabled = v === orig;
+      fit();
+    };
+    change.disabled = false;
+    change.addEventListener('click', () => {
+      box.classList.add('editing');
+      edit.hidden = false; change.hidden = true; reset.hidden = false;
+      status.textContent = hint;
+      paint();
+      loadHighlighter().then(paint, () => {});
+      edit.focus();
+      edit.setSelectionRange(0, 0);
+    });
+    edit.addEventListener('input', paint);
+    edit.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); edit.setRangeText(indent, edit.selectionStart, edit.selectionEnd, 'end'); paint(); }
+    });
+    reset.addEventListener('click', () => { edit.value = orig; paint(); edit.focus(); });
+    window.addEventListener('resize', () => { if (!edit.hidden) fit(); });
+    return () => edit.value;
+  };
+  document.querySelectorAll('.runpy:not(.local)').forEach((box) => {
+    const run = box.querySelector('.rp-run');
     const status = box.querySelector('.rp-status');
     const out = box.querySelector('.rp-out pre');
     const outBox = box.querySelector('.rp-out');
-    run.disabled = false; change.disabled = false;
+    const getCode = codeEditor(box, 'python', '    ', status, 'Type straight into the code above, then press Run. Restore original undoes every change.');
+    run.disabled = false;
     outBox.classList.add('empty');
     out.textContent = 'Press Run to see what this program prints.';
-    const fit = () => { edit.style.height = 'auto'; edit.style.height = `${edit.scrollHeight + 4}px`; };
-    change.addEventListener('click', () => {
-      view.hidden = true; edit.hidden = false; change.hidden = true; reset.hidden = false;
-      fit(); edit.focus();
-    });
-    edit.addEventListener('input', fit);
-    edit.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); edit.setRangeText('    ', edit.selectionStart, edit.selectionEnd, 'end'); }
-    });
-    reset.addEventListener('click', () => { edit.value = orig; fit(); });
     run.addEventListener('click', async () => {
       run.disabled = true;
       status.textContent = pyReady ? 'Running…' : 'Downloading Python, a few seconds the first time…';
@@ -285,7 +321,7 @@
         py.setStderr({ batched: (t) => lines.push(t) });
         const ns = py.globals.get('dict')();
         outBox.classList.remove('empty', 'error');
-        const code = edit.hidden ? orig : edit.value;
+        const code = getCode();
         try {
           // Libraries that ship with Pyodide (fastapi, pydantic, httpx, sqlite3) load on first import.
           status.textContent = 'Loading the libraries this program imports…';

@@ -39,7 +39,7 @@ Messages now: 3
  - user
  - assistant
  - user`,
-  task: '<p>Press <b>Change the code</b>. Put <code># </code> at the start of the line (a <code>#</code> turns the rest of a line into a comment, which Python skips) <code>messages.append({"role": "assistant", …})</code>, then press <b>Run</b>. What does <code>Messages now:</code> print, and what would Claude be missing on the next call?</p>',
+  task: '<p>Press <b>Edit the code</b>. Put <code># </code> at the start of the line (a <code>#</code> turns the rest of a line into a comment, which Python skips) <code>messages.append({"role": "assistant", …})</code>, then press <b>Run</b>. What does <code>Messages now:</code> print, and what would Claude be missing on the next call?</p>',
 })}
 ${predict('What happens if you send Claude only `[{"role": "user", "content": "How much more would I have needed?"}]`, leaving out the first two messages?', '<p>Claude cannot know what payment or card alice means. The API keeps no memory, so unless the earlier messages are sent again, the Tailspin Air payment does not exist for it. It would ask, or worse, guess.</p>')}
 

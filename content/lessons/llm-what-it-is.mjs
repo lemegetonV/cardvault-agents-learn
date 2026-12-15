@@ -39,7 +39,7 @@ ${runPy({
 Run 2:    Your debit card was declined because funds were
 Seeded 1: Your card ending 2045 is active
 Seeded 2: Your card ending 2045 is active`,
-  task: '<p>Press <b>Change the code</b>. Change the first <code>random.seed(1)</code> to <code>random.seed(2)</code>, leave the second one as <code>1</code>, then press <b>Run</b>. Do <code>Seeded 1</code> and <code>Seeded 2</code> still match?</p>',
+  task: '<p>Press <b>Edit the code</b>. Change the first <code>random.seed(1)</code> to <code>random.seed(2)</code>, leave the second one as <code>1</code>, then press <b>Run</b>. Do <code>Seeded 1</code> and <code>Seeded 2</code> still match?</p>',
 })}
 ${predict('Look at `Seeded 1`: `Your card ending 2045 is active`. That exact sentence is not in `SENTENCES`. How did the toy invent it?', '<p>In the first sentence, <code>"card"</code> follows <code>"Your"</code>. In the fourth, <code>"ending"</code> follows <code>"card"</code>. The toy stitched two likely steps together without knowing whether the result is true. That is a tiny hallucination.</p>')}
 

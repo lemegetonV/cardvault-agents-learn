@@ -23,6 +23,8 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'assets'), { recursive: true });
 await cp(path.join(root, 'src/styles.css'), path.join(dist, 'assets/styles.css'));
 await cp(path.join(root, 'src/site.js'), path.join(dist, 'assets/site.js'));
+// The code highlighter, for Run boxes whose code the reader edits in place.
+await cp(path.join(root, 'src/vendor/highlight.min.js'), path.join(dist, 'assets/highlight.min.js'));
 await cp(path.join(root, 'src/favicon.svg'), path.join(dist, 'favicon.svg'));
 // Screenshots, when a lesson has any (git does not keep an empty folder).
 if (existsSync(path.join(root, 'content/images'))) {

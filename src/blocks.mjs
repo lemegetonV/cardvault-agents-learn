@@ -73,11 +73,11 @@ export function runPy({ file, output, task = '', local = '' }) {
   }
   return `<div class="runpy wide-ok" data-file="${esc(file)}">`
     + `<div class="code-head"><span>toys/${esc(file)}</span><span><a href="/toys/${esc(file)}" download>Download</a></span></div>`
-    + `<pre class="rp-view"><code>${highlight(src, 'python')}</code></pre>`
-    + `<textarea class="rp-edit" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Edit the code" hidden>${esc(src)}</textarea>`
+    + `<div class="rp-code"><pre class="rp-view"><code>${highlight(src, 'python')}</code></pre>`
+    + `<textarea class="rp-edit" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Edit the code" hidden>${esc(src)}</textarea></div>`
     + `<div class="rp-bar"><button type="button" class="btn primary rp-run" disabled>Run</button>`
-    + `<button type="button" class="btn rp-change" disabled>Change the code</button>`
-    + `<button type="button" class="btn rp-reset" hidden>Put it back</button>`
+    + `<button type="button" class="btn rp-change" disabled>Edit the code</button>`
+    + `<button type="button" class="btn rp-reset" hidden disabled>Restore original</button>`
     + `<span class="rp-status">Runs real Python in this page. The first run downloads Python (about 10 MB).</span></div>`
     + `<div class="rp-out" aria-live="polite"><span class="rp-out-label">Output</span><pre>${esc(output)}</pre></div>`
     + `<textarea class="rp-orig" hidden>${esc(src)}</textarea>`

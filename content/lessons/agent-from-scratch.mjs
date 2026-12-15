@@ -14,9 +14,9 @@ Act:     get_balance {'card': 'credit'}
 Observe: 1250
 Think:   I have the number, so I can answer.
 Answer:  You can spend $1250 on your credit card.`,
-  task: '<p>Find <code>for step in range(5):</code>. That line is the loop’s safety limit: it allows at most five rounds. Press <b>Change the code</b>, change the 5 to a 1, and before you press Run, guess what the last line will say.</p>',
+  task: '<p>Find <code>for step in range(5):</code>. That line is the loop’s safety limit: it allows at most five rounds. Press <b>Edit the code</b>, change the 5 to a 1, and before you press Run, guess what the last line will say.</p>',
 })}
-${predict('With `range(1)`, what does the last line print, and why?', '<p><code>Answer:  Sorry, I could not finish.</code> The loop gets one round. In that round the model asks for the tool, so the loop runs it and goes round again, but there are no rounds left. The safety limit ended the turn before the model could answer. Put the 5 back with <b>Put it back</b>.</p>')}
+${predict('With `range(1)`, what does the last line print, and why?', '<p><code>Answer:  Sorry, I could not finish.</code> The loop gets one round. In that round the model asks for the tool, so the loop runs it and goes round again, but there are no rounds left. The safety limit ended the turn before the model could answer. Put the 5 back with <b>Restore original</b>.</p>')}
 
 <h2>The loop, stop by stop</h2>
 <p>The top of the file is setup. <code>get_balance</code> is the one tool. <code>TOOLS</code> maps each tool’s name to its function. <code>SCRIPT</code> is the list of prepared replies, and <code>fake_model</code> hands out the next one each time it is called (it counts the model’s earlier replies to know which). The agent itself is the function <code>run_agent</code>. Click a number, or press Next, to walk through it. The comments in capitals mark Think, Act and Observe.</p>
