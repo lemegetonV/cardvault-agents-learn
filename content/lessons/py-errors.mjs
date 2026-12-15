@@ -35,7 +35,7 @@ start
 calling the bank
 stop, even after an error
 caught: the bank did not answer`,
-  task: '<p>Change <code>except TypeError:</code> to <code>except KeyError:</code> and run it. The wrong-input call now stops the program with a <code>TypeError</code>, because <code>except</code> only catches the kind of error it names. Put it back afterwards.</p>',
+  task: '<p>Change <code>except TypeError:</code> to <code>except KeyError:</code> and run it. The wrong-input call now stops the program with a <code>TypeError</code>, because <code>except</code> only catches the kind of error it names. Press <b>Restore original</b> afterwards.</p>',
 })}
 <p>The program does three things:</p>
 <ol>

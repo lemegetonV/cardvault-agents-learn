@@ -48,7 +48,7 @@ ${runPy({
   fake               $0.000000
 
 Eval run (156 calls on claude-haiku-5-5): $0.0429`,
-  task: '<p>Press <b>Change the code</b>. Replace <code>"claude-haiku-5-5"</code> with <code>"claude-opus-5-5"</code> in the <code>haiku_eval</code> line and press <b>Run</b>. How much does the same evaluation cost on Opus? (The label in the last line still says Haiku, because it is fixed text.)</p>',
+  task: '<p>Press <b>Edit the code</b>. Replace <code>"claude-haiku-5-5"</code> with <code>"claude-opus-5-5"</code> in the <code>haiku_eval</code> line and press <b>Run</b>. How much does the same evaluation cost on Opus? (The label in the last line still says Haiku, because it is fixed text.)</p>',
 })}
 ${predict('A prompt to `claude-haiku-5-5` grows past 100,000 input tokens. What happens to its prices?', '<p>Both rise fivefold: from $0.10 in and $0.50 out to $0.50 in and $2.50 out, per million tokens. Short prompts and small tool results save money twice: fewer tokens, and the lower price.</p>')}
 

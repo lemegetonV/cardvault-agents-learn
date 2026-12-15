@@ -40,7 +40,7 @@ DEBIT ending 2045
 CREDIT ending 4417
 CREDIT ending 7380
 ['4417', '7380']`,
-  task: '<p>Change the first <code>card.get("nickname")</code> to <code>card["nickname"]</code> and run it again. Python stops with <code>KeyError: \'nickname\'</code>, because square brackets insist that the key exists. Put it back with the button.</p>',
+  task: '<p>Change the first <code>card.get("nickname")</code> to <code>card["nickname"]</code> and run it again. Python stops with <code>KeyError: \'nickname\'</code>, because square brackets insist that the key exists. Press <b>Restore original</b> to put it back.</p>',
 })}
 <p>Four things in that program are worth a second look:</p>
 <ul>
