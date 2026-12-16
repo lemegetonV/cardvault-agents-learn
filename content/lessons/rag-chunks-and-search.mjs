@@ -141,7 +141,7 @@ async def search_help_articles(token: str, query: str) -> dict:
     ['query = query.strip()[:300]', '<p>Removes outer spaces and enforces the 300-character limit in code as well as in the schema.</p>'],
   ],
 })}
-${mixUp('<p>“The top search result is always relevant.” Nearest-neighbour search always returns the closest 3 rows it has, even when nothing matches. Always design for “no good answer”, either by letting the model judge, tuning a threshold on labelled data, or adding a re-ranker.</p>')}
+${mixUp('<p>“The top search result is always relevant.” Nearest-neighbour search always returns the closest 3 rows it has, even when nothing matches. Always design for “no good answer”, either by letting the model judge, tuning a threshold on labelled data, or adding a re-ranker (a second, slower model that re-scores the few candidates against the question).</p>')}
 ${keyIdea('<p>Split documents along natural boundaries, embed titles with each chunk, offload CPU embedding with <code>asyncio.to_thread</code>, and return the top 3 results with scores so the model judges relevance.</p>')}
 ${testerEye('<p>Call <code>POST /test/help-search</code> with real customer phrasings and check whether the expected article lands first or in the top 3. Include unanswerable questions too. Those hit rates become your retrieval metrics in the evaluation module.</p>')}
 
@@ -168,8 +168,8 @@ ${checkYourself([
 
 ${doIt({
   task: '<p>With CardVault running locally (<a href="/learn/setup-local/">Run CardVault on your laptop</a>), call <code>POST /test/help-search</code> with <code>{"query": "Can a top-up card go in my wallet?"}</code> and check which <code>article_id</code> comes first and what score it gets.</p>',
-  hint: '<p>Send a <code>curl</code> POST to <code>localhost:8006/test/help-search</code> with <code>-H "content-type: application/json"</code>; test endpoints need no customer token.</p>',
-  answer: '<pre><code>curl -s -X POST localhost:8006/test/help-search \\\n  -H "content-type: application/json" \\\n  -d \'{"query": "Can a top-up card go in my wallet?"}\'</code></pre><p>Look for <code>"article_id": "prepaid-cards"</code> at the top of <code>results</code> with three ranked sections and their <code>score</code> values, confirming retrieval works without calling Claude.</p>',
+  hint: '<p>Send a <code>curl</code> POST to <code>localhost:8006/test/help-search</code> with <code>-H "content-type: application/json"</code>. It needs no customer token, but like every <code>/test</code> endpoint it needs the test key: add <code>-H "X-Test-Key: …"</code> with the <code>TEST_KEY</code> value from your <code>.env</code>.</p>',
+  answer: '<pre><code>curl -s -X POST localhost:8006/test/help-search \\\n  -H "X-Test-Key: …" \\\n  -H "content-type: application/json" \\\n  -d \'{"query": "Can a top-up card go in my wallet?"}\'</code></pre><p>Look for <code>"article_id": "prepaid-cards"</code> at the top of <code>results</code> with three ranked sections and their <code>score</code> values, confirming retrieval works without calling Claude.</p>',
 })}
 
 ${interview({

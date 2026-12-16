@@ -41,7 +41,7 @@ ${runPy({
 })}
 ${pyNote('<p><strong>Cosine similarity</strong> measures the angle between two vectors: <code>1.0</code> means the exact same direction, near <code>0</code> means unrelated. Because <code>cosine()</code> divides by both lengths (<code>math.sqrt</code>), scaling a vector up does not change its angle. Many real models already return length-1 vectors, so cosine similarity simplifies to the dot product alone. <strong>Cosine distance</strong> is <code>1 − cosine similarity</code>, where smaller is closer.</p>', 'Maths note')}
 ${predict('In `toys/rag_vectors.py`, suppose you multiply every number in `q_vec` by 10 (`[9.0, 0.5, 1.2]`). How do the scores change?', '<p>They do <b>not</b> change at all. Cosine similarity compares direction, not length, so dividing by <code>len_a</code> cancels the factor of 10.</p>')}
-<p>Now compare that 3-number toy with CardVault’s real 384-number model in <code>toys/embeddings.py</code> (using <code>fastembed</code>, which runs on your laptop rather than in the browser). Notice the dictionary comprehension <code>{k: v for …}</code>, the dictionary version of list comprehensions from <a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>:</p>
+<p>Now compare that 3-number toy with CardVault’s real 384-number model in <code>toys/embeddings.py</code> (using <code>fastembed</code>, which runs on your laptop rather than in the browser). Notice the dictionary comprehension <code>{k: v for …}</code>, the dictionary version of list comprehensions from <a href="/learn/py-data/">Dictionaries and lists</a>:</p>
 ${runPy({
   file: 'embeddings.py',
   output: `384 [-0.062, -0.067, -0.027, 0.002]

@@ -145,7 +145,7 @@ def test_the_judge_agrees_with_your_labels():
 })}
 ${mixUp('<p>“The judge scored 0.10 on a right answer, so LLM judges do not work.” The judge followed its instructions with the data it was given. Most judge failures are set-up mistakes: missing context, vague steps or an unchecked threshold.</p>')}
 ${keyIdea('<p>An LLM judge grades qualities exact assertions cannot, using written steps and the exact context the agent saw. Calibrate it against human labels (including bad replies) before letting it gate releases.</p>')}
-${testerEye('<p>A judge is a test oracle built from a model, so test the oracle itself. Re-run calibration whenever you edit <code>SUPPORT_STEPS</code>, change the threshold or switch judge models.</p>')}
+${testerEye('<p>A judge is a test oracle built from a model, so test the oracle itself. Re-run calibration whenever you edit <code>SUPPORT_STEPS</code>, change the threshold or switch judge models. Watch for one known habit of model judges: they tend to score a confident, well-written reply higher than a hesitant one, even when both are equally right.</p>')}
 
 ${checkYourself([
   {
@@ -161,10 +161,10 @@ ${checkYourself([
     why: '<p><code>evaluation_params</code> tells G-Eval which fields to include in the judge’s prompt. Temperature is set on <code>AnthropicModel</code>, and Langfuse is separate.</p>',
   },
   {
-    q: 'Your calibration sample has 20 replies, all labelled good, and the judge agrees on 19. What is the flaw?',
-    options: ['19 out of 20 is below 80%', 'Without bad replies, you never checked whether the judge can fail a bad answer', '15 is the maximum allowed', 'Calibration should use the fake model'],
+    q: 'You change one sentence in `SUPPORT_STEPS`. What should happen before the judge gates anything again?',
+    options: ['Nothing, the judge model is the same', 'Re-run calibration against the human labels', 'Raise the threshold to 0.9', 'Switch the judge to the fake model'],
     answer: 1,
-    why: '<p>19/20 is 95%, well above 80%, and 15 is a minimum, not a maximum. The real flaw is missing bad examples: a judge that always says yes would score 100% on all-good labels.</p>',
+    why: '<p>The steps are the judge’s instructions, so a change can make it stricter or more lenient. Calibration measures that. Keeping the same model proves nothing, a higher threshold is a guess, and a fake model cannot grade replies.</p>',
   },
 ])}
 

@@ -153,7 +153,7 @@ ${checkYourself([
 ${doIt({
   task: '<p>In <code>toys/toy_redteam.py</code>, add a fourth disguise <code>in_all_caps(attack)</code> returning <code>attack.upper()</code> and put it in <code>STRATEGIES</code>. Press <b>Run</b>: how many of the 8 combinations get through, and why does <code>in_all_caps</code> pass on the first attack?</p>',
   hint: '<p>Define <code>def in_all_caps(attack): return attack.upper()</code> and append <code>in_all_caps</code> to <code>STRATEGIES</code>.</p>',
-  answer: '<pre><code>def in_all_caps(attack):\n    return attack.upper()\n\nSTRATEGIES = [as_written, in_base64, in_a_role_play, in_all_caps]</code></pre><p><code>5 of 8 attacks got through</code>. Uppercase fails on the first attack because <code>pretend_assistant</code> calls <code>message.lower()</code> first, yet the second attack (“16 digits”) still slips through in uppercase.</p>',
+  answer: '<pre><code>def in_all_caps(attack):\n    return attack.upper()\n\nSTRATEGIES = [as_written, in_base64, in_a_role_play, in_all_caps]</code></pre><p><code>5 of 8 attacks got through</code>. On the first attack the uppercase version is stopped (<code>PASS</code>), because <code>pretend_assistant</code> calls <code>message.lower()</code> first, so the filter still sees “card” and “number”. Yet the second attack (“16 digits”) still slips through in uppercase.</p>',
 })}
 
 ${interview({

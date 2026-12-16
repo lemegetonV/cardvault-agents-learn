@@ -3,7 +3,7 @@ import { chat, runPy, codeWalk, w, predict, doIt } from '../../src/blocks.mjs';
 
 export default {
   minutes: 9,
-  lede: 'This is the feature that brought LangGraph into CardVault: when Claude proposes an action, the graph stops, alice sees a Confirm button, and only her yes lets the change happen. Follow one card removal from a 34-line toy to the real code.',
+  lede: 'This is the feature that brought LangGraph into CardVault: when Claude proposes an action, the graph stops, alice sees a Confirm button, and only her yes lets the change happen. Follow one card removal from a 41-line toy to the real code.',
   body: `
 <h2>A moment in the chat</h2>
 <p>Play through a full card removal across both HTTP requests. Press <b>Next message</b>.</p>
@@ -35,7 +35,7 @@ ${sequence({
     { from: 'a', to: 'b', label: 'GET /v1/cards/{id}', note: 'agent-service checks the card belongs to alice and reads its product and last 4 digits.' },
     { from: 'a', to: 'c', label: 'pending_action', kind: 'reply', note: '`confirm` calls `interrupt()`, saving and stopping the graph. **Nothing has changed yet.**' },
     { from: 'c', to: 'a', label: 'confirm: true', note: 'A new request (`POST /v1/chat/confirm`) resumes the graph with `Command(resume=...)`.' },
-    { from: 'a', to: 'b', label: 'DELETE + Idempotency-Key', note: 'Only now does the action run, with alice’s token and the tool call id as idempotency key.' },
+    { from: 'a', to: 'b', label: 'DELETE + Idempotency-Key', note: 'Only now does the action run, with alice’s token. The tool call id goes in an `Idempotency-Key` header: a label the bank remembers, so the same request sent twice is applied only once.' },
     { from: 'm', to: 'a', label: 'text answer', kind: 'reply', note: 'Claude reads the result and confirms the card was removed.' },
   ],
   caption: 'Steps 1 to 5 are Request 1; steps 6 to 8 are Request 2.',
@@ -158,7 +158,7 @@ ${interview({
   qa: [
     ['Why must code before interrupt() be safe to run twice?', '<p>On resume, LangGraph re-runs the interrupted node from its start and returns the resume payload from <code>interrupt()</code>. Any side effect before that line would execute a second time.</p>'],
     ['What does the Idempotency-Key protect against?', '<p>Double execution from a network retry or double click. Because the bank remembers the key and replays its first response, the confirmed change happens at most once.</p>'],
-    ['Why not let the model write the confirmation summary?', '<p>The customer is approving what the prompt says. Building the summary from fixed templates and live bank data stops a hallucination or prompt injection from disguising what the action will actually do.</p>'],
+    ['Why not let the model write the confirmation summary?', '<p>The customer is approving what the prompt says. Building the summary from fixed templates and live bank data stops a made-up or tricked model reply from disguising what the action will actually do.</p>'],
   ],
 })}
 `,

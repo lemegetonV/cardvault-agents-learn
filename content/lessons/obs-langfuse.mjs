@@ -151,10 +151,10 @@ ${testerEye('<p>Sharing one <code>trace_id</code> lets failing evals print a dir
 
 ${checkYourself([
   {
-    q: 'The assistant runs in CI with no Langfuse keys set. What happens to traces?',
-    options: ['They queue in RAM until keys arrive', 'Nothing is sent to Langfuse, and Postgres still saves our own trace in `turns`', 'The service refuses to start', 'Traces upload to a public demo project'],
+    q: 'Why does `mask()` call itself when it meets a dictionary or a list?',
+    options: ['To make uploads faster', 'Because a card number can sit inside nested prompts, tool results and lists, at any depth', 'Because Langfuse cannot read strings', 'To remove every number from the trace'],
     answer: 1,
-    why: '<p><code>start()</code> leaves <code>_client</code> as <code>None</code> when keys are missing, so <code>callbacks()</code> returns <code>[]</code> and nothing is queued or uploaded, while <code>api.py</code> still saves our own <code>turns</code> record cleanly.</p>',
+    why: '<p>Data sent to Langfuse is nested: messages inside lists inside dictionaries. Calling <code>mask()</code> on every value reaches each string, wherever it sits. Only card numbers are hidden, not every number, and speed has nothing to do with it.</p>',
   },
   {
     q: 'Why does CardVault pass its own `trace_id` to Langfuse instead of letting Langfuse generate a fresh one?',

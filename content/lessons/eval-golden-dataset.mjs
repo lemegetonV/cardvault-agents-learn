@@ -28,7 +28,7 @@ ${walk({
 })}
 
 <h2>Try it small</h2>
-<p>This toy checks one case three ways. The expected fact, the number of cards, is read from a tiny “bank” when the check runs. Two Python pieces are new: <code>set(a) &lt;= set(b)</code> asks “is every item of <code>a</code> also in <code>b</code>?”, and <code>all(...)</code> is true only when every value is true.</p>
+<p>This toy takes one case and checks three possible replies to it, each in two ways: the tools used and the facts. The expected fact, the number of cards, is read from a tiny “bank” when the check runs. Two Python pieces are new: <code>set(a) &lt;= set(b)</code> asks “is every item of <code>a</code> also in <code>b</code>?”, and <code>all(...)</code> is true only when every value is true.</p>
 ${runPy({
   file: 'golden_case.py',
   output: `You have 4 cards with us.   {'tools': True, 'facts': True}  run passes: True

@@ -18,7 +18,7 @@ ${predict('Before any tool ran, how did the model know that a tool called `list_
 <h2>The four moves</h2>
 <p>Every ${w('tool request')} goes through the same four moves. Step through them on alice’s question below.</p>
 <ol>
-<li><strong>Offer.</strong> With every call, your code sends the chat, the ${w('system prompt')} and the tool list. CardVault offers three tools: <code>get_wallet_status</code>, <code>list_cards</code> and <code>list_wallet_transactions</code>.</li>
+<li><strong>Offer.</strong> With every call, your code sends the chat, the ${w('system prompt')} and the tool list. The first version of CardVault’s assistant, the one this part builds, offers three read-only tools: <code>get_wallet_status</code>, <code>list_cards</code> and <code>list_wallet_transactions</code>. The fourth tool you saw in <a href="/learn/py-functions/">Functions, looked up by name</a>, <code>search_help_articles</code>, arrives later with the help articles.</li>
 <li><strong>Ask.</strong> When the model wants data, its reply is a tool request instead of text, and its stop reason says <code>tool_use</code>.</li>
 <li><strong>Run.</strong> Your code runs the tool, with whatever checks and permissions it chooses.</li>
 <li><strong>Answer back.</strong> Your code sends a ${w('tool result')} and calls the model again.</li>
@@ -87,7 +87,7 @@ ${checkYourself([
 
 ${doIt({
   task: '<p>alice asks: “Is my credit card in the wallet?” Using the four moves, write down what travels at each move. Which tool would you expect the model to ask for?</p>',
-  hint: '<p>The assistant has three tools: <code>get_wallet_status</code>, <code>list_cards</code> and <code>list_wallet_transactions</code>. Which one is about the wallet?</p>',
+  hint: '<p>This first version has three tools: <code>get_wallet_status</code>, <code>list_cards</code> and <code>list_wallet_transactions</code>. Which one is about the wallet?</p>',
   answer: '<ol><li><b>Offer:</b> the chat with her question, plus the three tool definitions.</li><li><b>Ask:</b> a <code>tool_use</code> block for <code>get_wallet_status</code>, probably with no input.</li><li><b>Run:</b> the assistant calls the bank’s wallet API with alice’s token.</li><li><b>Answer back:</b> a <code>tool_result</code> with the same id, holding her cards and their wallet status. Then Claude answers in words.</li></ol><p>The model might also ask for <code>list_cards</code> to be sure which card is the credit card. Both are reasonable, which is one reason evaluations accept more than one correct path.</p>',
 })}
 

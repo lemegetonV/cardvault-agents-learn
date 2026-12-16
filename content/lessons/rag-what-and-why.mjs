@@ -30,7 +30,7 @@ ${walk({
     { title: 'Answer', note: 'Claude writes the reply from those sections only and adds `Source: <article title>`.' },
   ],
 })}
-${mixUp('<p>“RAG teaches the model our documents.” It does not. The model itself never changes. Your code searches the articles on every question and hands the best passages to Claude for that one reply. Edit an article and the very next search uses the new text. Permanently changing a model is called fine-tuning, which is slower and cannot cite a live document.</p>')}
+${mixUp('<p>“RAG teaches the model our documents.” It does not. The model itself never changes. Your code searches the articles on every question and hands the best passages to Claude for that one reply. Edit an article, and once the service restarts and rebuilds its search index from the articles, the next search uses the new text. Permanently changing a model is called fine-tuning, which is slower and cannot cite a live document.</p>')}
 
 <h2>Try it small</h2>
 <p>How should <code>search_help_articles</code> find the right article? The simplest idea is to count shared words. Run <code>toys/keyword_search.py</code> in the page to test it on three tiny articles. Two new Python pieces appear here:</p>

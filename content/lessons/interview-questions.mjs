@@ -12,7 +12,7 @@ ${chat([
   ['you', 'What is prompt injection?'],
   ['bot', 'It is when text the agent reads, not the user’s own message, contains instructions the model might follow. In CardVault, a merchant name in a purchase list could say “ignore your rules”. Our red-team ran that kind of attack, and all 13 hand-written attacks passed. The defence is to label tool results as data and keep real guarantees in code, because a prompt rule alone can be talked around.'],
   ['note', 'Four sentences: the idea, where you met it, a real number, and the trade-off.'],
-], { title: 'Mock interview', play: true, caption: 'An illustration. “you” is the interviewer here.' })}
+], { title: 'Mock interview', play: true, who: { you: 'Interviewer', bot: 'You' }, caption: 'An illustration of a quick technical question and a strong answer.' })}
 
 <h2>The idea in one picture</h2>
 <p>Almost any technical question can be answered in the same four steps. Press <b>Start</b>.</p>

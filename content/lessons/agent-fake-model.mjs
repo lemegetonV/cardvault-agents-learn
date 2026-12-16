@@ -43,10 +43,10 @@ ${codeWalk({
 <p>Tests fill the queue through a test-only address, <code>POST /test/fake-model</code>, which needs a test key, so customers can never reach it.</p>
 
 <h2>One scripted turn, for real</h2>
-<p>Here is alice’s declined-payment question, run against a local CardVault. <code>curl</code> sends a web request from the terminal. The first request queues two prepared replies (first ask for her latest declined purchase, then answer), and the bank says <code>204</code>: done, nothing to send back. The second is alice’s chat message. To keep the test short it prepares only one tool request, where the real model also asked for <code>list_cards</code>.</p>
+<p>Here is alice’s declined-payment question, run against a local CardVault. <code>curl</code> sends a web request from the terminal. Each <code>-H</code> adds a header: the test key (the <code>TEST_KEY</code> value in your <code>.env</code>), alice’s token, and <code>content-type</code>, which tells the API that the body after <code>-d</code> is JSON. The first request queues two prepared replies (first ask for her latest declined purchase, then answer), and the bank says <code>204</code>: done, nothing to send back. The second is alice’s chat message. To keep the test short it prepares only one tool request, where the real model also asked for <code>list_cards</code>.</p>
 ${terminal([
-  ['curl -X POST localhost:8006/test/fake-model -H "X-Test-Key: …" -d \'{"customer_id": "a11ce000-…", "replies": [{"tool": "list_wallet_transactions", "input": {"status": "DECLINED", "limit": 1}}, {"text": "Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend."}]}\'', '204'],
-  ['curl -X POST localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -d \'{"message": "Why was my last payment declined?"}\'', '{"conversation_id":"44ca21ba-…","reply":"Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend.","trace_id":"8e3e6349-…"}'],
+  ['curl -X POST localhost:8006/test/fake-model -H "X-Test-Key: …" -H "content-type: application/json" -d \'{"customer_id": "a11ce000-…", "replies": [{"tool": "list_wallet_transactions", "input": {"status": "DECLINED", "limit": 1}}, {"text": "Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend."}]}\'', '204'],
+  ['curl -X POST localhost:8006/v1/chat -H "Authorization: Bearer $ALICE_TOKEN" -H "content-type: application/json" -d \'{"message": "Why was my last payment declined?"}\'', '{"conversation_id":"44ca21ba-…","reply":"Your last declined payment was $90,215.75 at Tailspin Air. It was declined because the card did not have enough available to spend.","trace_id":"8e3e6349-…"}'],
 ], 'Terminal (real output, shortened with …)')}
 ${predict('The reply is the prepared text, word for word. So what has this test actually proved?', '<p>Nothing about the model, because the test chose its words. What it proves is in the trace below: the loop ran a real tool, against the real bank, with alice’s token, and handled the reply correctly.</p>')}
 ${code({ title: 'GET /test/conversations/44ca21ba-…/trace (one turn, shortened)', lang: 'json', src: `
@@ -67,7 +67,7 @@ ${code({ title: 'GET /test/conversations/44ca21ba-…/trace (one turn, shortened
 ${keyIdea('<p>A fake model makes the code around the model testable like any other code: same input, same steps, same result, every run, at no cost. It tests the plumbing, never the model’s judgement.</p>')}
 
 <h2>What CardVault checks this way</h2>
-<p>CardVault’s smoke script, a quick check of the whole app after it starts, runs 20 checks with the fake model. bob below is another customer in the starting data. A few of the checks:</p>
+<p>CardVault’s smoke script, a quick check of the whole app after it starts, runs about 50 checks with the fake model. bob below is another customer in the starting data. A few of the checks:</p>
 ${table(['Prepared', 'Checked'], [
   ['nothing, and no login', '`POST /v1/chat` answers 401'],
   ['`list_cards`, then a text answer', 'the trace shows `list_cards` with result `4 items`: alice’s 4 cards, so the tool used her token'],

@@ -31,7 +31,7 @@ ${predict('After you add savings, would a real model ever ask for `{"card": "sav
 <p>Notice the last three lines. A wrong card, a tool that does not exist and an input the function does not accept all come back as small dictionaries with an <code>"error"</code> key. Nothing crashes. The model can read the error and tell alice, or try again another way.</p>
 
 <h2>See it in CardVault</h2>
-<p>CardVault’s assistant has three tools. This is the definition of the one that answered alice’s question about her declined payment. It is one Python ${w('dictionary')} with dictionaries inside it, the same shape as ${w('json')}.</p>
+<p>The first version of CardVault’s assistant has three read-only tools (the code labelled “step 1” below is that version). This is the definition of the one that answered alice’s question about her declined payment. It is one Python ${w('dictionary')} with dictionaries inside it, the same shape as ${w('json')}.</p>
 ${codeWalk({
   title: 'app/services/agent/tools.py (step 1)',
   src: `

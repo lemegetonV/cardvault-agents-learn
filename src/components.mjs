@@ -32,9 +32,19 @@ hljs.registerLanguage('javascript', javascript);
 export const esc = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// The site's own inline tags, which lesson text may contain (a w() glossary word, a link,
+// <code>). Everything else is escaped, so a stray < in a note still shows as text.
+const OWN_TAG = /(<\/?(?:a|b|strong|em|code|span|button)(?:\s[^<>]*)?>)/;
+// Escape text that may already hold entities from w() output, without escaping them twice.
+const escText = (t) => t.replace(/&(?!(?:[a-z]+|#\d+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 /** Inline markup for short strings: `code` and **bold**. Input is trusted lesson text. */
-export const md = (s) => esc(s)
-  .replace(/`([^`]+)`/g, '<code>$1</code>')
+export const md = (s) => String(s)
+  .split(/(`[^`]+`)/)
+  .map((part, i) => (i % 2
+    ? `<code>${esc(part.slice(1, -1))}</code>`
+    : part.split(OWN_TAG).map((bit, j) => (j % 2 ? bit : escText(bit))).join('')))
+  .join('')
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
 // ---------------------------------------------------------------- SVG primitives

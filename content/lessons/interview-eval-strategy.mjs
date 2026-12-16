@@ -11,7 +11,7 @@ export default {
 ${chat([
   ['you', 'We have an assistant that helps travellers get refunds for cancelled trips. It reads their bookings, searches our refund policy and can submit a refund claim. How would you evaluate it?'],
   ['note', 'A weak answer jumps to a tool: “I would use DeepEval.” A strong answer first asks what could go wrong, then picks a check for each risk, cheapest first.'],
-], { title: 'Mock interview', play: true, caption: 'An illustration of a typical eval interview question. The refund assistant is made up.' })}
+], { title: 'Mock interview', play: true, who: { you: 'Interviewer', bot: 'You' }, caption: 'An illustration of a typical eval interview question. The refund assistant is made up.' })}
 <p>Notice how much this agent looks like CardVault’s. It reads the customer’s own data, searches documents and takes an action that changes something. Most agents are a mix of those three, which is why one plan travels well.</p>
 
 <h2>The idea in one picture</h2>
@@ -50,7 +50,7 @@ ${predict('The ticket tagger’s users are staff, but it does write a short free
 <h2>See it in CardVault</h2>
 <p>When you explain a layer, give the real command and a real result. These are CardVault’s.</p>
 ${table(['Layer', 'Command', 'A real result'], [
-  ['Guardrails and retrieval', '<code>pytest</code>', '10 passed, 14 deselected in 3.38 s'],
+  ['Guardrails and retrieval', '<code>pytest</code>', '11 passed, 14 deselected in 2.76 s'],
   ['Retrieval detail', '<code>pytest test_retrieval.py -s</code>', '24 questions: 100% in the top 3, 79% first, MRR 0.89'],
   ['Golden dataset', '<code>pytest -m real -n 4</code>', '13 cases, 39 of 39 runs passed in 1 min 46 s'],
   ['Judge calibration', '<code>python calibrate.py</code>, then <code>pytest -m judge</code>', 'needs 15 labels; passes at 80% agreement'],
