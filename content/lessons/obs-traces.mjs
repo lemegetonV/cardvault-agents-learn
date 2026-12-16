@@ -32,8 +32,9 @@ ${walk({
 ${mixUp('<p>“A trace is just a log.” A log is a flat list of independent lines. A trace links every span to its parent and timing, so you can see which step caused which and exactly where time was spent. Logs and traces answer different questions.</p>')}
 
 <h2>Try it small</h2>
-<p><code>toys/toy_tracer.py</code> builds a working tracer in plain Python using a decorator (<code>@traced</code>, from <a href="/learn/py-classes/">Classes, type hints and @</a>) and <code>try … finally</code> (from <a href="/learn/py-errors/">When things go wrong</a>). Three small new constructs appear:</p>
+<p><code>toys/toy_tracer.py</code> builds a working tracer in plain Python using a decorator (<code>@traced</code>, from <a href="/learn/py-classes/">Classes, type hints and @</a>). Four small new constructs appear:</p>
 <ul>
+<li><code>try:</code> … <code>finally:</code> runs the <code>finally</code> block every time, whether the <code>try</code> block returned or raised an error. You met <code>try</code> with <code>except</code> in <a href="/learn/py-errors/">When things go wrong</a>; <code>finally</code> is for clean-up that must always happen.</li>
 <li><code>*args</code> collects any arguments passed to the decorated function so <code>run</code> wraps any function.</li>
 <li><code>running[-1]</code> reads the last item in a list, which is the currently active parent span.</li>
 <li><code>time.monotonic()</code> is a clock that only moves forward, built for measuring elapsed time.</li>
@@ -112,10 +113,10 @@ ${checkYourself([
     why: '<p>The parent is whichever span is at the end of <code>running</code> when the child starts. The first <code>call_model</code> already finished and popped off <code>running</code>, the second has not started yet, and <code>chat_turn</code> is still active.</p>',
   },
   {
-    q: 'Why does `toy_tracer.py` record `span["ms"]` and append to `spans` inside `finally:`?',
-    options: ['To make the decorator run faster', 'So failed steps are still timed and recorded before the error propagates', 'Because Python forbids `return` outside `finally`', 'To hide exceptions from the caller'],
+    q: 'A log line and a trace both record that `list_cards` ran. What can the trace tell you that the log line cannot?',
+    options: ['That the step ran at all', 'Which step started it, and how its time fits inside its parent’s time', 'The customer’s name', 'Nothing, they hold the same information'],
     answer: 1,
-    why: '<p><code>finally</code> always runs whether the wrapped function returns or raises, ensuring crashed steps appear in the trace while still letting the exception propagate. It does not hide errors or speed up execution.</p>',
+    why: '<p>Both say the step ran. A span also points to its parent and carries its duration, so the trace shows which step caused which and where the time went. Neither needs the customer’s name.</p>',
   },
   {
     q: 'Which question is CardVault’s per-turn JSON trace NOT designed to answer on its own?',

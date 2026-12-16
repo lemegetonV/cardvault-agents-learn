@@ -85,7 +85,7 @@ async def chat(
     ['await own_conversation(', '<p>For an existing chat, first check it belongs to alice. Someone else’s chat, or one that does not exist, gets the same answer: 404 <code>CONVERSATION_NOT_FOUND</code>.</p>'],
     ['history = await load_history(', '<p>Then load its earlier messages, because the model remembers nothing (<a href="/learn/svc-postgres/">Postgres: the agent’s memory and records</a>).</p>'],
     ['model = llm.get_model(', '<p><strong>3. Which model.</strong> The real Claude, or the fake model when no API key is set.</p>'],
-    ['turn = await run_turn(', '<p><strong>4. One turn.</strong> The agent loop from <a href="/learn/agent-loop/">The agent loop</a>, with the history, the new message and alice’s token for the tools. Everything AI happens inside this one line.</p>'],
+    ['turn = await run_turn(', '<p><strong>4. One turn.</strong> The agent loop from <a href="/learn/agent-loop/">The real loop, stop by stop</a>, with the history, the new message and alice’s token for the tools. Everything AI happens inside this one line.</p>'],
     ['return ChatReply(', '<p><strong>5. Save and answer.</strong> The skipped lines save the new messages and the trace in one transaction; then the reply goes back with the conversation id, so the app can continue the chat.</p>'],
   ],
 })}

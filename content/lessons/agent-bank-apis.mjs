@@ -6,7 +6,7 @@ export default {
   lede: 'When the assistant runs a tool, the answer comes from the bank, in the bank’s own format. The model has to read that raw answer and turn it into a sentence for alice. This page shows what the bank really sends, and what happens when something goes wrong.',
   body: `
 <h2>Nothing new was built in the bank</h2>
-<p>Each of the assistant’s three tools is a thin wrapper around one CardVault customer ${w('api')}: the very one alice’s app calls to draw the matching screen. So the assistant sees exactly what alice could see in the app, and nothing more.</p>
+<p>Each of the first version’s three read-only tools is a thin wrapper around one CardVault customer ${w('api')}: the very one alice’s app calls to draw the matching screen. So the assistant sees exactly what alice could see in the app, and nothing more.</p>
 ${table(['Tool', 'Calls', 'Same data as the app’s'], [
   ['`get_wallet_status`', '`GET /v1/wallet`', 'Wallet screen: is alice in the wallet, and the wallet status of each card'],
   ['`list_cards`', '`GET /v1/cards?limit=100`', 'Cards screen: product, last 4 digits, status, limit and amount available'],

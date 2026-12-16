@@ -121,8 +121,8 @@ export function swapModel() {
   b += box(310, 80, 160, 70, 'a model', { kind: 'plain', sub: 'same method' });
   b += arrow([[470, 100], [576, 56]]);
   b += arrow([[470, 130], [576, 174]]);
-  b += box(580, 24, 260, 64, 'ClaudeModel', { kind: 'plain', sub: 'real answers · costs money · varies' });
-  b += box(580, 142, 260, 64, 'FakeModel', { kind: 'mock', sub: 'queued answers · free · same every time' });
+  b += box(580, 24, 260, 64, 'ClaudeModel', { kind: 'plain', sub: 'real answers · paid · varies' });
+  b += box(580, 142, 260, 64, 'FakeModel', { kind: 'mock', sub: 'queued answers · free · repeatable' });
   return svg(W, H, 'The agent loop calls reply on whatever model it is given. ClaudeModel calls the real API; FakeModel returns answers a test queued in advance. The loop’s code is the same for both.', b);
 }
 

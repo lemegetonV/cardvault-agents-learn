@@ -11,11 +11,13 @@ import { lessonUrl, site } from '../content/site.mjs';
  * A chat as alice sees it, with the hidden tool requests shown as gold cards between the bubbles.
  * turns: ['you', text] | ['bot', text] | ['tool', name, input, result] | ['note', text]
  * play: true shows one message at a time with a Next button.
+ * who: speaker names for the two sides, e.g. { you: 'Interviewer', bot: 'You' } in a mock interview.
  */
-export function chat(turns, { title = 'CardVault assistant', caption = '', play = false } = {}) {
+export function chat(turns, { title = 'CardVault assistant', caption = '', play = false, who = {} } = {}) {
+  const names = { you: 'alice', bot: 'Assistant', ...who };
   const items = turns.map(([kind, a, b, c]) => {
-    if (kind === 'you') return `<div class="cb you"><span class="who">alice</span><p>${md(a)}</p></div>`;
-    if (kind === 'bot') return `<div class="cb bot"><span class="who">Assistant</span><p>${md(a)}</p></div>`;
+    if (kind === 'you') return `<div class="cb you"><span class="who">${esc(names.you)}</span><p>${md(a)}</p></div>`;
+    if (kind === 'bot') return `<div class="cb bot"><span class="who">${esc(names.bot)}</span><p>${md(a)}</p></div>`;
     if (kind === 'tool') {
       return `<div class="tc"><span class="tc-label">Tool request · alice does not see this</span>`
         + `<code class="tc-call">${esc(a)}(${esc(b || '')})</code>`

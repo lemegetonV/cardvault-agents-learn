@@ -42,7 +42,7 @@ CREDIT ending 7380
 ['4417', '7380']`,
   task: '<p>Change the first <code>card.get("nickname")</code> to <code>card["nickname"]</code> and run it again. Python stops with <code>KeyError: \'nickname\'</code>, because square brackets insist that the key exists. Press <b>Restore original</b> to put it back.</p>',
 })}
-<p>Four things in that program are worth a second look:</p>
+<p>Five things in that program are worth a second look:</p>
 <ul>
 <li><code>card.get("nickname")</code> gives <code>None</code>, Python’s word for “nothing”, when the key is missing. With a second value, <code>.get</code> gives that value instead. Data from a ${w('model')} or an ${w('api', 'API')} often leaves fields out, so you will see <code>.get</code> everywhere.</li>
 <li><code>card["nickname"] = "Everyday"</code> adds a key, or changes it if it is already there. One <code>=</code> stores a value; two, <code>==</code>, asks whether two values are equal.</li>

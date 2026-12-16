@@ -107,10 +107,10 @@ ${testerEye('<p>A metric is an assertion with a score and a threshold. Treat eve
 
 ${checkYourself([
   {
-    q: 'A case expects `list_cards`. The agent calls `get_wallet_status` and `list_cards`. What does CardVault’s `tool_correctness()` return?',
-    options: ['Fail, because an extra tool ran', 'Pass, because every expected tool was called', 'Fail, because `list_cards` was second', 'A random score from Sonnet'],
+    q: 'Why does CardVault set `include_reason=False` on `ToolCorrectnessMetric`?',
+    options: ['To hide failures from the report', 'Comparing tool names needs no model, so asking the judge to explain would be a paid call for nothing', 'DeepEval refuses to run without it', 'To make the threshold stricter'],
     answer: 1,
-    why: '<p>CardVault’s set-up compares tool names and allows extra tools in any order, so calling <code>list_cards</code> gives 1.0 (pass). With <code>include_reason=False</code>, Sonnet is never even called.</p>',
+    why: '<p>With <code>include_reason=False</code> the metric never calls the judge model, and CardVault writes its own detail line (<code>expected …, called …</code>) for free. Failures still show, and the threshold is set separately.</p>',
   },
   {
     q: 'After `metric.measure(test_case)`, where do you find the result?',

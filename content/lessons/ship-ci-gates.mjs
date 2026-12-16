@@ -118,7 +118,7 @@ ${interview({
   say: '<p>“Every pull request runs the deterministic evals in GitHub Actions: the guardrails against a scripted fake model plus the retrieval checks, in seconds and for free. That is the merge gate. The golden dataset and the Promptfoo red-team cost money and vary run to run, so they run from a manual workflow with the API key from a secret, and they always upload their reports.”</p>',
   qa: [
     ['Would you block a merge on a real-model eval?', '<p>Usually not on every pull request. I gate on deterministic checks and run the real-model suite before releases or after prompt and model changes, with a threshold and the report reviewed by a person.</p>'],
-    ['How do you keep API keys safe in CI?', '<p>Store them as repository secrets, pass them as environment variables only to the jobs that need them, and never run those jobs on untrusted pull requests.</p>'],
+    ['How do you keep API keys safe in CI?', '<p>Store them as repository secrets, pass them as environment variables only to the jobs that need them, and never run those jobs on untrusted pull requests, such as ones from a copy of the repository made by a stranger (GitHub does not give those runs your secrets, and you should not either).</p>'],
   ],
 })}
 `,
