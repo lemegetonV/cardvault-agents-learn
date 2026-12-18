@@ -95,7 +95,7 @@ ${doIt({
 ${interview({
   say: `<p>“An agent spends most of each turn waiting for the model, the bank’s APIs and the database. The service is async from top to bottom: FastAPI, the Anthropic async client, httpx and an async database driver. Each <code>await</code> lets the event loop serve other customers, so one process handles many chats. The classic mistake is a blocking call inside <code>async def</code>, which turns the service back into a queue.”</p>`,
   qa: [
-    ['Does async make Python run on several processor cores?', '<p>No. One program switches between requests while they wait, so waits overlap but only one piece of Python runs at a time. That suits network waiting; heavy number-crunching needs other tools.</p>'],
+    ['What happens if one library in an async service is not async?', '<p>Its calls block the event loop, so every other conversation waits behind them, and the service behaves like a queue again. Use the async version of the library, or run the blocking call in a worker thread.</p>'],
     ['How would you spot a blocking call in an async service?', '<p>Send several requests at once and watch the response times. If they grow with the number of requests even though each one only waits on the network, something is blocking the event loop.</p>'],
   ],
 })}

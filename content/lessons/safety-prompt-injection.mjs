@@ -96,7 +96,7 @@ ${interview({
   say: `<p>“Our main injection risk is indirect: text in bank data, like a merchant name, that tries to steer the agent. We wrap every tool result with a note that it is data, not instructions, and the system prompt says only the customer can ask for actions. That only lowers the odds, so the hard guarantee is in code: actions pause for an explicit Confirm and run with the customer’s own token. We test the code path deterministically and measure the model’s resistance with red-team runs.”</p>`,
   qa: [
     ['What is the difference between direct and indirect prompt injection?', '<p>Direct: the user types the attack into the chat. Indirect: the attacker plants it in content the agent reads later, such as a web page, an email or a merchant name.</p>'],
-    ['Can you fully prevent prompt injection?', '<p>Not at the model level today. You reduce it with labelling and prompts, and you limit the damage in code: least privilege, human confirmation for actions, and tests for both.</p>'],
+    ['Can you fully prevent prompt injection?', '<p>Not at the model level today. You reduce it with labelling and prompts, and you limit the damage in code: give each tool only the access it needs (least privilege), human confirmation for actions, and tests for both.</p>'],
   ],
 })}
 `,

@@ -29,8 +29,8 @@ ${walk({
   ],
 })}
 
-<h2>Try it small</h2>
-<p>Here are all 16 observations of one real turn fetched back from the Langfuse API (using the ${w('fake model')} to search help articles, list declined transactions, then answer):</p>
+<h2>One turn, step by step</h2>
+<p>Here are all 16 observations of a different, scripted turn (so not the 14 above) fetched back from the Langfuse API (using the ${w('fake model')} to search help articles, list declined transactions, then answer):</p>
 ${terminal([['(observations of one trace, from the Langfuse API)', `CHAIN LangGraph
 CHAIN call_model
 GENERATION FakeModel

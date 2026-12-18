@@ -117,7 +117,7 @@ ${interview({
   say: `<p>“The assistant is its own service. A customer posts a message with their login token; the service checks it, loads the conversation, runs the agent loop, and stores the new messages and a trace. The tools call existing bank APIs with the customer’s own token, so the agent owns no bank data and sees only what the customer could see.”</p>`,
   qa: [
     ['Why give the agent its own service and database?', '<p>It has its own data, its own dependencies and its own costs and failures. Separate, it can be limited or switched off without touching the bank services.</p>'],
-    ['Why answer 404, not 403, for someone else’s conversation?', '<p>A 403 would confirm the id exists. 404 gives away nothing, and it is the same answer as for an id that was never created.</p>'],
+    ['Why answer 404, not 403, for someone else’s conversation?', '<p>403 means “I know who you are, but you may not”. A 403 would confirm the id exists. 404 gives away nothing, and it is the same answer as for an id that was never created.</p>'],
   ],
 })}
 `,

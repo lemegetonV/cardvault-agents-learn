@@ -129,7 +129,7 @@ ${checkYourself([
 ${doIt({
   task: '<p>In <code>toys/toy_tracer.py</code>, change <code>show()</code> so it also prints each span’s <code>input</code> beside its name and duration, then run it to inspect the exact argument passed to <code>list_wallet_transactions</code>.</p>',
   hint: '<p>Add <code>span["input"]</code> to the <code>print(…)</code> line inside <code>show()</code>.</p>',
-  answer: '<pre><code>print("  " * depth + span["name"], str(span["ms"]) + " ms", span["input"])</code></pre><p>Now <code>list_wallet_transactions</code> prints <code>(\'DECLINED\',)</code> next to its timing, showing how spans capture both latency and arguments in one tree.</p>',
+  answer: '<pre><code>print("  " * depth + span["name"], str(span["ms"]) + " ms", span["input"])</code></pre><p>Now <code>list_wallet_transactions</code> prints <code>(\'DECLINED\',)</code> next to its timing (a tuple, because <code>*args</code> collects the arguments into one), showing how spans capture both latency and arguments in one tree.</p>',
 })}
 
 ${interview({

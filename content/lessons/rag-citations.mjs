@@ -29,7 +29,7 @@ ${walk({
   ],
 })}
 
-<h2>Try it small</h2>
+<h2>Catch a made-up source</h2>
 <p>CardVault’s smoke test proves this using the ${w('fake model')}: it scripts a reply that invents a fake title, “Wallet rules for every card”, and checks that <code>sources</code> comes back empty:</p>
 ${codeWalk({
   title: 'scripts/smoke-agent.sh',

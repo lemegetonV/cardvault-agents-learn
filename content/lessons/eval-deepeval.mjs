@@ -34,7 +34,7 @@ ${walk({
   ],
 })}
 
-<h2>Try it small</h2>
+<h2>Run the toy again</h2>
 <p>Before installing any library, look again at the score-and-threshold shape in plain Python. <code>toys/toy_eval.py</code>, which you ran in <a href="/learn/eval-why-different/">Why testing an agent is different</a>, asks a pretend agent the same question six times, scores two checks from 0 to 1, and compares each score against <code>MIN_PASS_RATE = 0.66</code>.</p>
 ${runPy({
   file: 'toy_eval.py',

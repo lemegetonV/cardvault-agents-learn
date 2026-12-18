@@ -119,10 +119,10 @@ ${testerEye('<p>The retrieval eval is classic data-driven testing: inputs, expec
 
 ${checkYourself([
   {
-    q: 'Over 4 questions, the right article ranks 1st, 2nd, missing, and 1st. What is the MRR?',
-    options: ['0.75', '0.625', '0.50', '1.0'],
+    q: 'Over 4 questions, the right article ranks 1st, 3rd, missing, and 2nd. What is the MRR?',
+    options: ['0.75', '0.46', '0.61', '1.0'],
     answer: 1,
-    why: '<p><code>(1 + 1/2 + 0 + 1) / 4 = 2.5 / 4 = 0.625</code>. The missing question contributes 0, yet still counts in the denominator of 4 (ignoring it would wrongly give 0.833; 0.75 is hit@3, not MRR).</p>',
+    why: '<p><code>(1 + 1/3 + 0 + 1/2) / 4 = 1.83 / 4 ≈ 0.46</code>. The missing question contributes 0, yet still counts in the denominator of 4 (ignoring it would wrongly give 0.61; 0.75 is hit@3, not MRR).</p>',
   },
   {
     q: 'Retrieval finds the right article, but the reply invents a $25 fee not mentioned in it. Which measure catches this?',
