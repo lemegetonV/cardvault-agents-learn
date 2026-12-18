@@ -105,7 +105,7 @@ ${doIt({
 ${interview({
   say: `<p>“The agent service is async end to end. Model calls, bank API calls and database queries are all awaited, so while one conversation waits on Claude, the same process serves other requests. Calls that do not depend on each other could run together with <code>asyncio.gather</code>; CardVault awaits its calls one at a time, because each step needs the one before.”</p>`,
   qa: [
-    ['Why is async a good fit for an LLM service?', '<p>Most of a request’s time is spent waiting on the network, and a model call can take seconds. Async lets one program handle many requests during those waits, switching to whichever is ready instead of sitting idle.</p>'],
+    ['Why is async a good fit for an AI assistant service?', '<p>Most of a request’s time is spent waiting on the network, and a model call can take seconds. Async lets one program handle many requests during those waits, switching to whichever is ready instead of sitting idle.</p>'],
     ['Does async make code run in parallel?', '<p>No. One worker switches between tasks while they wait, so waits overlap, but only one piece of Python runs at any moment. That suits waiting on networks; heavy number-crunching needs other tools.</p>'],
   ],
 })}

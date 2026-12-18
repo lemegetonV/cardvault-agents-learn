@@ -20,7 +20,7 @@ ${chat([
 <p>A ${w('checkpoint')} is a snapshot of the graph’s entire <code>State</code> saved after one step. A ${w('thread')} is the ordered chain of checkpoints for one conversation, keyed by <code>thread_id</code>. CardVault sets <code>thread_id</code> to the <code>conversation_id</code>, so continuing a chat means loading the latest checkpoint of that thread.</p>
 ${figure({ svg: checkpointsLine(), caption: 'One remove-card conversation. Every step writes a checkpoint; Request 2 loads the last one and continues.' })}
 
-<h2>Try it small</h2>
+<h2>Look inside Postgres</h2>
 <p>Here is what LangGraph actually wrote to Postgres for one real remove-card conversation (two HTTP requests: propose, then Confirm) on a local CardVault:</p>
 ${code({ title: 'psql, agent database (real output)', lang: 'text', src: `
 agent=# SELECT checkpoint_id, metadata->>'step' AS step, metadata->>'source' AS source

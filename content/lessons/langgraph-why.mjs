@@ -29,7 +29,7 @@ ${table(['Feature', 'What it gives CardVault'], [
 ])}
 <p>LangGraph builds on <strong>LangChain</strong>, which supplies shared building blocks. Two matter here: typed message classes (<code>HumanMessage</code>, <code>AIMessage</code>, <code>ToolMessage</code>, <code>SystemMessage</code>) and <code>ChatAnthropic</code>. <code>ChatAnthropic</code> wraps the Messages API from <a href="/learn/llm-one-call/">One call to Claude</a> behind a common <code>BaseChatModel</code> interface.</p>
 
-<h2>Try it small</h2>
+<h2>Pausing by hand</h2>
 <p>Before reaching for a framework, picture trying to pause the hand-written <code>while True</code> loop yourself. Between Request 1 and Request 2, your code would have to save five things by hand and rebuild the loop around them later:</p>
 <ul>
 <li>the conversation messages so far,</li>
@@ -118,7 +118,7 @@ ${doIt({
 })}
 
 ${interview({
-  say: '<p>“We built the first assistant as a hand-written loop. When we added account-changing actions that require customer confirmation, one turn had to span two HTTP requests. We moved to LangGraph for Postgres checkpointing and human-in-the-loop interrupts, used LangChain’s ChatAnthropic for Claude, and kept our FakeModel behind the same BaseChatModel interface so existing tests did not change.”</p>',
+  say: '<p>“We built the first assistant as a hand-written loop. When we added account-changing actions that require customer confirmation, one turn had to span two HTTP requests. We moved to LangGraph for Postgres checkpointing and human-in-the-loop interrupts (a person approves each action), used LangChain’s ChatAnthropic for Claude, and kept our FakeModel behind the same BaseChatModel interface so existing tests did not change.”</p>',
   qa: [
     ['When would you skip a framework and write the loop by hand?', '<p>When an agent finishes inside one request with a handful of read-only tools and no human pauses. A short hand-written loop has fewer layers and is quicker to trace. A framework pays off once you need resumable pauses, persistent state or complex branching.</p>'],
     ['Why does a bank insist on human-in-the-loop for actions?', '<p>A model can misread a request, or a prompt injection can try to trigger an unwanted change. Requiring explicit confirmation stops silent damage and records that the customer approved the exact action.</p>'],

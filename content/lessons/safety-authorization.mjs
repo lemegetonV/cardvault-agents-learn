@@ -107,7 +107,7 @@ ${interview({
   say: `<p>“The agent has no privileges of its own. Each tool call forwards the signed-in customer’s JWT to the bank’s customer APIs, so the bank’s normal authorization applies. Before an action is offered for confirmation we look the card up as that customer, so another customer’s card fails with a 404 and never reaches a Confirm button. And every chat or confirm request checks conversation ownership, with the same 404 for someone else’s conversation as for a missing one.”</p>`,
   qa: [
     ['Why not give the agent a service account?', '<p>Then the model decides whose data to read, and a single persuaded call can leak another customer’s data. Forwarding the customer’s token caps the agent at exactly the customer’s own access.</p>'],
-    ['Why 404 and not 403 for someone else’s conversation?', '<p>A 403 confirms the id exists and belongs to someone. A 404 gives away nothing, the same answer as for an id that never existed.</p>'],
+    ['Why check the card belongs to the customer before offering Confirm, when the bank would refuse anyway?', '<p>So the customer is never asked to approve something that cannot happen, and so the Confirm summary never shows another customer’s card. The bank’s refusal is the guarantee; the early check keeps the conversation honest.</p>'],
   ],
 })}
 `,

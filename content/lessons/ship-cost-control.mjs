@@ -143,7 +143,7 @@ ${doIt({
 ${interview({
   say: '<p>“Every turn records its tokens and cost in the trace, priced per model. Cost is driven by how many model calls a turn makes and how much context each resends, so we use the smallest model that passes our golden dataset, cap reply length and thinking effort, and cap tool calls at 8. Testing is cheap because every pull request uses a scripted fake model; paid evals run on purpose. On the public stage server each customer gets 30 turns a day, and the key’s workspace has a $10 monthly spend limit as the last line of defence.”</p>',
   qa: [
-    ['How would you reduce an agent’s cost?', '<p>Measure first, per turn. Then try a smaller model against the golden dataset, shorten the system prompt and tool descriptions, cap tool calls and output length, and cache what repeats.</p>'],
+    ['How would you reduce an agent’s cost?', '<p>Measure first, per turn. Then try a smaller model against the golden dataset, shorten the system prompt and tool descriptions, cap tool calls and output length.</p>'],
     ['How do you stop one user running up a huge bill?', '<p>A per-user budget checked before each model call, rate limits, a cap on tool calls per message, and a hard spending limit on the API key as the last line of defence.</p>'],
   ],
 })}

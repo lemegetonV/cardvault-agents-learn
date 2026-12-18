@@ -141,10 +141,10 @@ ${doIt({
 })}
 
 ${interview({
-  say: `<p>“I run the whole system locally with Docker Compose: the bank’s services, two mocks for outside systems, Postgres, an event stream, the web app and the agent service. One command starts it and waits for health checks, and a seed loads fixed starting data, so every run starts from the same state. Without an API key the agent uses a fake model, so the stack runs offline and free, which is how the tests run in CI too.”</p>`,
+  say: `<p>“I run the whole system locally with Docker Compose: the bank’s services, two mocks for outside systems, Postgres, an event stream, the web app and the agent service. One command starts it and waits for health checks, and a seed loads fixed starting data, so every run starts from the same state. Without an API key the agent uses a fake model, so the stack runs offline and free, which is how the tests run in CI too (CI: the automatic test run on a build server after every change).”</p>`,
   qa: [
     ['Why run an agent locally instead of only against a shared environment?', '<p>You control the data and can reset it, it costs nothing with the fake model, and you can read logs and traces directly. A shared stage is still useful for realistic checks, but local is where you develop and debug.</p>'],
-    ['What is the difference between /health and /ready?', '<p>Health says the process is running. Ready says it can also do its job, here that it can reach its database. Orchestrators send traffic only to ready services.</p>'],
+    ['What is the difference between /health and /ready?', '<p>Health says the process is running. Ready says it can also do its job, here that it can reach its database. Container platforms such as Docker Compose or Kubernetes send traffic only to ready services.</p>'],
   ],
 })}
 `,

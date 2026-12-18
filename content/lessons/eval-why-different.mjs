@@ -19,7 +19,7 @@ ${chat([
 <p>An ordinary test rests on two quiet assumptions. The code is <strong>deterministic</strong>: the same input always gives the same output. And there is <strong>one right output</strong> you can write down in advance. A language model breaks both, because it picks each next piece of text with some randomness. Checking an agent under these conditions is called <strong>evaluation</strong>, or “evals”. The tools are still assertions and a test runner; what changes is what you assert, and how many times you run it.</p>
 
 <h2>Try it small</h2>
-<p>This toy has no model. A pretend agent picks one of four replies at random, three right and one wrong. It asks the same question six times and scores every reply with two checks: an exact match, and a check for the fact that matters. Two Python pieces are new: <code>random.seed(3)</code> fixes the “random” picks so you see the same output as below, and <code>pass_rate(exact_check, replies)</code> passes a <em>function</em> as a value (no brackets after its name).</p>
+<p>This toy has no model. A pretend agent picks one of four replies at random, three right and one wrong. It asks the same question six times and scores every reply with two checks: an exact match, and a check for the fact that matters. Two Python pieces come back from earlier pages: <code>random.seed(3)</code> fixes the “random” picks so you see the same output as below, and <code>pass_rate(exact_check, replies)</code> passes a <em>function</em> as a value (no brackets after its name).</p>
 ${runPy({
   file: 'toy_eval.py',
   output: `reply                                exact  fact
@@ -34,8 +34,8 @@ fact_check: pass rate 83%, case passes`,
   task: '<p>Change <code>random.seed(3)</code> to <code>random.seed(7)</code> and run again. The replies change, and so do both pass rates. That is what running a real model again feels like.</p>',
 })}
 <p>The exact check failed three correct replies: false alarms. The fact check passed every correct reply and caught the wrong one. And no single line could be trusted on its own, so each case runs several times and is scored by its <strong>pass rate</strong>, the share of runs that passed.</p>
+${predict('In the toy, would `fact_check("You have 14 cards.")` pass or fail?', '<p>Pass. <code>"4" in "You have 14 cards."</code> is true, because the text “14” contains “4”. A real check must be stricter than this toy, which is the point of the warning below.</p>')}
 ${mixUp('<p>“A fact check is always better than an exact check.” It ignores wording, but it can be loose: “You have 14 cards” contains a 4 and would pass. Look for the fact in a form a wrong answer is unlikely to match, and use a judge model for what plain checks miss.</p>')}
-${predict('In the toy, would `fact_check("You have 14 cards.")` pass or fail?', '<p>Pass. <code>"4" in "You have 14 cards."</code> is true, because the text “14” contains “4”. A real check must be stricter than this toy, which is the point of the warning above.</p>')}
 
 <h2>The idea in one picture</h2>
 <p>The randomness lives only in the model. The rest of the agent is ordinary code: tools that use the customer’s login, the Confirm step, the card-number filter, the tool limit. That code can be tested the ordinary way with the ${w('fake model')}. CardVault’s <code>evals/</code> folder has four layers. Press <b>Start</b>.</p>

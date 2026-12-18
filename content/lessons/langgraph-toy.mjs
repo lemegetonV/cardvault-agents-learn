@@ -127,7 +127,7 @@ ${doIt({
 ${interview({
   say: '<p>“In LangGraph you model an agent from four pieces: a typed state dictionary shared by all nodes, node functions that return only the keys they change, fixed edges, and conditional routing functions that read the state and return the next node’s name. The agent loop is just an edge from the tools node back to the model node.”</p>',
   qa: [
-    ['What does a LangGraph node return?', '<p>A dictionary containing only the state fields it updates. LangGraph merges those updates into the shared state so untouched keys keep their values, unless a field uses a reducer that appends instead of replacing.</p>'],
+    ['What does a LangGraph node return?', '<p>A dictionary containing only the state fields it updates. LangGraph merges those updates into the shared state so untouched keys keep their values. (The next page shows how a field can add to its list instead.)</p>'],
     ['What is the difference between add_edge and add_conditional_edges?', '<p><code>add_edge</code> is a fixed arrow that always goes to the same next node. <code>add_conditional_edges</code> runs a routing function on the state to choose the next node or <code>END</code>, which is how the graph decides whether to run tools or finish.</p>'],
   ],
 })}

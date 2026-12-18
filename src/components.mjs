@@ -301,7 +301,7 @@ export function sequence({ id, label, actors, steps, caption }) {
       const x1 = cx[s.from], x2 = cx[s.to];
       const dir = x2 > x1 ? 1 : -1;
       g += arrow([[x1 + dir * 4, y], [x2 - dir * 4, y]], cls, head);
-      g += text((x1 + x2) / 2, y - 9, s.label, 't-sm');
+      g += text((x1 + x2) / 2, y - 9, s.label, Math.abs(x2 - x1) > colW ? 't-sm t-halo' : 't-sm'); // a halo keeps a label readable where it crosses another lifeline
       g += numDot(x1 - dir * 16, y, i + 1);
     }
     body += `<g class="msg" data-step="${i}">${g}</g>`;

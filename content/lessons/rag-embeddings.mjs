@@ -29,7 +29,7 @@ ${walk({
 <p>An embedding model is tiny compared with Claude. It never writes replies. CardVault’s model (<code>BAAI/bge-small-en-v1.5</code>, about 65 MB) runs locally on CPU inside <code>agent-service</code> with no API key.</p>
 
 <h2>Try it small</h2>
-<p>Real embeddings have <strong>384 numbers</strong>. To see the maths clearly in your browser, <code>toys/rag_vectors.py</code> uses hand-made 3-number vectors for four short help texts and one question. One new Python built-in appears: <code>zip(a, b)</code> pairs up matching items from two lists (first with first, second with second).</p>
+<p>Real embeddings have <strong>384 numbers</strong>. To see the maths clearly in your browser, <code>toys/rag_vectors.py</code> uses hand-made 3-number vectors for four short help texts and one question. One Python built-in comes back from What a language model is: <code>zip(a, b)</code> pairs up matching items from two lists (first with first, second with second).</p>
 ${runPy({
   file: 'rag_vectors.py',
   output: `Can a top-up card go in my wallet?
@@ -39,7 +39,7 @@ ${runPy({
 0.165  Report a lost card on the Cards page.`,
   task: '<p>Change <code>q_vec</code> to <code>[0.05, 0.90, 0.05]</code> (a question about a lost card) and press <b>Run</b>. Watch “Report a lost card on the Cards page.” jump to first place.</p>',
 })}
-${pyNote('<p><strong>Cosine similarity</strong> measures the angle between two vectors: <code>1.0</code> means the exact same direction, near <code>0</code> means unrelated. Because <code>cosine()</code> divides by both lengths (<code>math.sqrt</code>), scaling a vector up does not change its angle. Many real models already return length-1 vectors, so cosine similarity simplifies to the dot product alone. <strong>Cosine distance</strong> is <code>1 − cosine similarity</code>, where smaller is closer.</p>', 'Maths note')}
+${pyNote('<p><strong>Cosine similarity</strong> measures the angle between two vectors: <code>1.0</code> means the exact same direction, near <code>0</code> means unrelated. Because <code>cosine()</code> divides by both lengths (<code>math.sqrt</code>), scaling a vector up does not change its angle. Many real models already return length-1 vectors, so cosine similarity simplifies to the dot product alone (multiply the matching numbers of the two lists and add up the results). <strong>Cosine distance</strong> is <code>1 − cosine similarity</code>, where smaller is closer.</p>', 'Maths note')}
 ${predict('In `toys/rag_vectors.py`, suppose you multiply every number in `q_vec` by 10 (`[9.0, 0.5, 1.2]`). How do the scores change?', '<p>They do <b>not</b> change at all. Cosine similarity compares direction, not length, so dividing by <code>len_a</code> cancels the factor of 10.</p>')}
 <p>Now compare that 3-number toy with CardVault’s real 384-number model in <code>toys/embeddings.py</code> (using <code>fastembed</code>, which runs on your laptop rather than in the browser). Notice the dictionary comprehension <code>{k: v for …}</code>, the dictionary version of list comprehensions from <a href="/learn/py-data/">Dictionaries and lists</a>:</p>
 ${runPy({
@@ -86,7 +86,7 @@ ${codeWalk({
 `,
   notes: [
     ['CREATE EXTENSION IF NOT EXISTS vector', '<p>Turns pgvector on inside the agent database before creating the table.</p>'],
-    ['No vector index:', '<p>With 74 rows, scanning every row exactly is faster than maintaining an approximate index like HNSW, which pays off at thousands of rows.</p>'],
+    ['No vector index:', '<p>With 74 rows, scanning every row exactly is faster than maintaining an approximate index like HNSW (a fast index that finds near neighbours without comparing every row), which pays off at thousands of rows.</p>'],
   ],
 })}
 <p>In SQL, <code>&lt;=&gt;</code> is pgvector’s cosine distance operator. Here is a real nearest-neighbour query on a local CardVault database:</p>

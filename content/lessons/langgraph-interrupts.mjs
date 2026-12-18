@@ -112,13 +112,15 @@ async def confirm(state: State, runtime: Runtime[Context]) -> dict:
 `,
   notes: [
     ['answer = interrupt({"tool":', '<p>First run: stops and saves the graph; <code>POST /v1/chat</code> returns <code>pending_action</code>. On resume via <code>POST /v1/chat/confirm</code>, <code>run_turn</code> passes <code>Command(resume={"confirmed": confirmed})</code> and <code>interrupt()</code> returns that dictionary.</p>'],
+    ['tracing.tool_span(', '<p>Names this tool call as its own step in the trace. You can ignore it for now; <a href="/learn/obs-langfuse/">Langfuse</a> explains it.</p>'],
     ['pending["tool_call_id"]', '<p>Reused as the bank’s <code>Idempotency-Key</code> header. If a retry or double click sends Confirm twice, the bank replays its first answer and applies the change at most once.</p>'],
     ['{"confirmed_by_customer": True, **done}', '<p>Dictionary unpacking: <code>**done</code> copies every key from <code>done</code> into the new dictionary alongside <code>confirmed_by_customer</code>, so Claude knows the pause finished and reports the outcome.</p>'],
     ['result = DECLINED', '<p>When alice cancels (<code>confirm: false</code>), no bank API is called at all. A fixed declined message goes back to Claude.</p>'],
+    ['safety.as_data(', '<p>Wraps the bank’s answer so the model reads it as data, never as instructions. <a href="/learn/safety-prompt-injection/">Prompt injection</a> explains why.</p>'],
     ['return {"messages": [message],', '<p>Adds the <code>ToolMessage</code>, appends the ' + w('trace') + ' step, and clears <code>pending</code> to <code>None</code> before routing back to <code>call_model</code>.</p>'],
   ],
 })}
-<p>While an action is pending, <code>POST /v1/chat</code> returns <code>409 ACTION_PENDING</code>, and a second confirm returns <code>409 NO_PENDING_ACTION</code>. Between Request 1 and Request 2, the wallet still shows <code>ENROLLED</code>; only after Confirm does it change to <code>REMOVED</code>.</p>
+<p>While an action is pending, <code>POST /v1/chat</code> returns <code>409 ACTION_PENDING</code> (409 means the request clashes with the current state), and a second confirm returns <code>409 NO_PENDING_ACTION</code>. Between Request 1 and Request 2, the wallet still shows <code>ENROLLED</code>; only after Confirm does it change to <code>REMOVED</code>.</p>
 ${keyIdea('<p>“Never act without alice’s yes” is enforced by code, not by a prompt. Code checks ownership, writes the summary from bank data, pauses with <code>interrupt()</code>, and runs the action at most once.</p>')}
 ${testerEye('<p>Test every transition: Confirm, Cancel, double Confirm (409), chatting while pending (409), and another customer’s card. The key assertion sits <em>between</em> requests: prove the bank data has not changed yet.</p>')}
 

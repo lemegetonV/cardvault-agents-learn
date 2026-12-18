@@ -28,7 +28,7 @@ ${walk({
   ],
 })}
 
-<h2>Try it small</h2>
+<h2>The red-team folder</h2>
 <p>Because Promptfoo is a JavaScript CLI installed with <code>npm</code>, the red team lives in its own small folder beside the Python evals:</p>
 ${tree([
   ['evals/redteam/', 0, 'the red team, a small Node project'],
